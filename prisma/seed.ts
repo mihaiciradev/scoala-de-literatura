@@ -1,7 +1,6 @@
 /**
- * Populează baza de date:
- *  - categoriile de bază (tipurile de documente de presă literară);
- *  - contul de administrator (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD).
+ * Creează contul de administrator (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD).
+ * Categoriile de bază NU sunt create aici, ci de migrarea `default_categories`.
  *
  * Cu `--demo` (npm run db:seed:demo) adaugă și conturi + texte de test — doar pentru local!
  */
@@ -20,39 +19,7 @@ async function hashPassword(password: string) {
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
-const CATEGORIES: { name: string; slug: string; description: string }[] = [
-  { name: "Editorial", slug: "editorial", description: "Opinia redacției despre viața literară." },
-  { name: "Cronică", slug: "cronica", description: "Cronici literare ale cărților recent apărute." },
-  { name: "Recenzie", slug: "recenzie", description: "Prezentări critice ale unor volume." },
-  { name: "Eseu", slug: "eseu", description: "Reflecții libere despre literatură și cultură." },
-  { name: "Note de lectură", slug: "note-de-lectura", description: "Însemnări scurte despre cărți citite." },
-  {
-    name: "Semnalări editoriale",
-    slug: "semnalari-editoriale",
-    description: "Semnalări ale aparițiilor editoriale recente.",
-  },
-  { name: "Proză scurtă", slug: "proza-scurta", description: "Povestiri și schițe." },
-  { name: "Poezie", slug: "poezie", description: "Poeme și cicluri de poeme." },
-  { name: "Interviu", slug: "interviu", description: "Dialoguri cu scriitori și oameni de cultură." },
-  { name: "Evocare", slug: "evocare", description: "Portrete și amintiri despre scriitori." },
-  {
-    name: "Cronica evenimentelor",
-    slug: "cronica-evenimentelor",
-    description: "Cronica evenimentelor cultural-artistice: lansări, festivaluri, expoziții.",
-  },
-  { name: "Altele", slug: "altele", description: "Texte care nu se încadrează în celelalte categorii." },
-];
-
 async function main() {
-  for (const [i, c] of CATEGORIES.entries()) {
-    await db.category.upsert({
-      where: { slug: c.slug },
-      update: {},
-      create: { ...c, position: i },
-    });
-  }
-  console.log(`✔ ${CATEGORIES.length} categorii`);
-
   const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@scoala-de-literatura.ro").toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (!adminPassword) throw new Error("Setați SEED_ADMIN_PASSWORD în .env");

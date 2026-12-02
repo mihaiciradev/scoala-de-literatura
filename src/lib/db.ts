@@ -3,8 +3,19 @@ import { io } from "next/cache";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
+/**
+ * Pe Vercel, integrarea Prisma Postgres oferă și o conexiune prin pool
+ * (DATABASE_URL_POOLED), potrivită pentru funcțiile serverless. Migrările
+ * folosesc în continuare conexiunea directă DATABASE_URL (vezi prisma.config.ts).
+ */
+function connectionString() {
+  const pooled = process.env.DATABASE_URL_POOLED;
+  if (pooled && /^postgres(ql)?:\/\//.test(pooled)) return pooled;
+  return process.env.DATABASE_URL!;
+}
+
 function createClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+  const adapter = new PrismaPg({ connectionString: connectionString() });
   return new PrismaClient({ adapter }).$extends({
     query: {
       // Fiecare interogare este IO: anunțăm Next.js înainte ca Prisma să citească

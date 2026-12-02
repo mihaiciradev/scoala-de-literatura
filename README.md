@@ -2,7 +2,7 @@
 
 Literary-press platform (scoala-de-literatura.ro). The whole UI is in Romanian.
 
-Stack: Next.js 16.5 (App Router, Cache Components), Prisma 7 + PostgreSQL, Tailwind 4, Cloudflare R2 for images.
+Stack: Next.js 16.5 (App Router, Cache Components), Prisma 7 + PostgreSQL, Tailwind 4, Vercel Blob for images.
 
 ## Roles and workflow
 
@@ -36,22 +36,23 @@ npm run dev            # http://localhost:1011
 Demo accounts created by `db:seed:demo` (all with the password set in `prisma/seed.ts`):
 `scriitor@test.ro`, `corector@test.ro`, `tehnoredactor@test.ro`.
 
-Without R2 variables, uploaded images are stored in `./storage/uploads` and served from `/api/fisiere/...` (dev only).
+Without Blob credentials, uploaded images are stored in `./storage/uploads` and served from `/api/fisiere/...` (dev only).
 
 ## Environment variables
 
 See `.env.example`.
 
-- `DATABASE_URL` — Postgres (Docker locally, Neon in production).
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` — Cloudflare R2. **Required on Vercel** (the filesystem there is read-only). `R2_PUBLIC_URL` is the bucket's public URL (r2.dev or custom domain), no trailing slash.
+- `DATABASE_URL` — direct Postgres connection (Docker locally; Prisma Postgres on Vercel). Used by migrations and the seed.
+- `DATABASE_URL_POOLED` — optional pooled connection (set by the Vercel Prisma Postgres integration); preferred by the app at runtime.
+- `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` — Vercel Blob, set automatically when a Blob store is connected. **Required on Vercel** (the filesystem there is read-only).
 - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` — used only by the seed script.
 
-## Deploying (Vercel + Neon + R2)
+## Deploying (Vercel + Prisma Postgres + Vercel Blob)
 
-1. Create a Neon database and set `DATABASE_URL` in Vercel (use the pooled connection string).
-2. Create an R2 bucket with public access enabled and set the `R2_*` variables.
-3. Vercel runs `npm run vercel-build` = `prisma generate && prisma migrate deploy && next build`, so migrations are applied on every deploy.
-4. Seed production once from your machine: `DATABASE_URL=<neon url> SEED_ADMIN_PASSWORD=<strong password> npm run db:seed` (never `db:seed:demo`).
+1. Connect a Prisma Postgres database to the Vercel project (Storage / Integrations). It adds `DATABASE_URL` and the other connection variables.
+2. Create a **public** Vercel Blob store and connect it to the project. It adds `BLOB_READ_WRITE_TOKEN`.
+3. Vercel runs `npm run vercel-build` = `prisma generate && prisma migrate deploy && next build`, so migrations (including the 12 default categories) are applied on every deploy.
+4. Create the admin once from your machine, with the production `DATABASE_URL` (the `postgres://…` one, not `PRISMA_DATABASE_URL`) and a strong `SEED_ADMIN_PASSWORD`: `npm run db:seed` (never `db:seed:demo`).
 
 Only two environments exist: local and production.
 

@@ -1,49 +1,29 @@
 import "server-only";
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { del, put } from "@vercel/blob";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
  * Stocarea imaginilor.
- * - Producție: Cloudflare R2 (variabilele R2_* sunt setate).
- * - Local: dacă R2 nu e configurat, fișierele se salvează în ./storage/uploads
+ * - Producție (Vercel): Vercel Blob. Pachetul @vercel/blob își ia singur datele de acces
+ *   din variabilele BLOB_READ_WRITE_TOKEN / BLOB_STORE_ID adăugate de Vercel.
+ * - Local: dacă Blob nu e configurat, fișierele se salvează în ./storage/uploads
  *   și sunt servite prin /api/fisiere/...
  */
 
 const LOCAL_DIR = path.join(process.cwd(), "storage", "uploads");
 
-function r2Config() {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET || !R2_PUBLIC_URL) {
-    return null;
-  }
-  return {
-    bucket: R2_BUCKET,
-    publicUrl: R2_PUBLIC_URL.replace(/\/+$/, ""),
-    client: new S3Client({
-      region: "auto",
-      endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
-    }),
-  };
+function blobConfigured() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 }
 
 export async function putFile(key: string, body: Buffer, contentType: string): Promise<string> {
-  const r2 = r2Config();
-  if (r2) {
-    await r2.client.send(
-      new PutObjectCommand({
-        Bucket: r2.bucket,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-        CacheControl: "public, max-age=31536000, immutable",
-      }),
-    );
-    return `${r2.publicUrl}/${key}`;
+  if (blobConfigured()) {
+    const blob = await put(key, body, { access: "public", contentType });
+    return blob.url;
   }
   if (process.env.VERCEL) {
-    throw new Error("Stocarea R2 nu este configurată (variabilele R2_* lipsesc).");
+    throw new Error("Vercel Blob nu este configurat (lipsește BLOB_READ_WRITE_TOKEN).");
   }
   const target = path.join(LOCAL_DIR, key);
   await mkdir(path.dirname(target), { recursive: true });
@@ -52,10 +32,9 @@ export async function putFile(key: string, body: Buffer, contentType: string): P
 }
 
 export async function deleteFile(key: string) {
-  const r2 = r2Config();
   try {
-    if (r2) {
-      await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: key }));
+    if (blobConfigured()) {
+      await del(key);
     } else {
       await rm(path.join(LOCAL_DIR, key), { force: true });
     }

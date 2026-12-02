@@ -22,18 +22,29 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.
 async function main() {
   const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@scoala-de-literatura.ro").toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (!adminPassword) throw new Error("Setați SEED_ADMIN_PASSWORD în .env");
-  await db.user.upsert({
-    where: { email: adminEmail },
-    update: {},
-    create: {
-      name: "Administrator",
-      email: adminEmail,
-      role: "ADMIN",
-      passwordHash: await hashPassword(adminPassword),
-    },
-  });
-  console.log(`✔ administrator: ${adminEmail}`);
+  if (!adminPassword) {
+    // Pe Vercel, seed-ul rulează la fiecare deploy; fără variabile, doar îl sărim.
+    if (process.env.VERCEL) {
+      console.log("ℹ SEED_ADMIN_PASSWORD nu este setat — contul de administrator nu a fost creat.");
+      return;
+    }
+    throw new Error("Setați SEED_ADMIN_PASSWORD în .env");
+  }
+  const existing = await db.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
+  if (existing) {
+    // Nu suprascriem parola: administratorul o poate schimba din „Contul meu”.
+    console.log(`✔ administratorul există deja: ${adminEmail}`);
+  } else {
+    await db.user.create({
+      data: {
+        name: "Administrator",
+        email: adminEmail,
+        role: "ADMIN",
+        passwordHash: await hashPassword(adminPassword),
+      },
+    });
+    console.log(`✔ administrator creat: ${adminEmail}`);
+  }
 
   if (process.argv.includes("--demo")) await seedDemo();
 }

@@ -15,6 +15,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
+    // Câmpul acceptă și un nume de utilizator simplu (ex. contul „admin”).
     return { error: "Vă rugăm să completați adresa de email și parola." };
   }
 

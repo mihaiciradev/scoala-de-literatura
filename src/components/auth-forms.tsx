@@ -56,7 +56,18 @@ export function LoginForm() {
         <label htmlFor="email" className={labelClass}>
           Adresa de email
         </label>
-        <input id="email" name="email" type="email" required autoComplete="email" className={inputClass} />
+        <input
+          id="email"
+          name="email"
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          autoComplete="username"
+          className={inputClass}
+        />
       </div>
       <PasswordField name="password" label="Parola" autoComplete="current-password" />
       <SubmitButton size="lg" className="w-full" pendingText="Se verifică…">

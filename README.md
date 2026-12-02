@@ -51,8 +51,8 @@ See `.env.example`.
 
 1. Connect a Prisma Postgres database to the Vercel project (Storage / Integrations). It adds `DATABASE_URL` and the other connection variables.
 2. Create a **public** Vercel Blob store and connect it to the project. It adds `BLOB_READ_WRITE_TOKEN`.
-3. Vercel runs `npm run vercel-build` = `prisma generate && prisma migrate deploy && next build`, so migrations (including the 12 default categories) are applied on every deploy.
-4. Create the admin once from your machine, with the production `DATABASE_URL` (the `postgres://…` one, not `PRISMA_DATABASE_URL`) and a strong `SEED_ADMIN_PASSWORD`: `npm run db:seed` (never `db:seed:demo`).
+3. Add `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in Vercel (Production). The login field also accepts a plain username, e.g. `admin`.
+4. Vercel runs `npm run vercel-build` = `prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build`: migrations (including the 12 default categories) are applied and the admin account is created if it does not exist yet. An existing admin is never overwritten, so changing `SEED_ADMIN_PASSWORD` later has no effect; change the password from **Contul meu** instead.
 
 Only two environments exist: local and production.
 

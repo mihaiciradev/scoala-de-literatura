@@ -20,6 +20,8 @@ Content is a list of blocks (`paragraph` / `title` / `subtitle`), max 3 images p
 
 There is no email sending, so "forgot password" is handled by the admin: **Utilizatori → Setează o parolă nouă** shows a temporary password to pass on.
 
+Failed logins are limited (`src/lib/login-limit.ts`, table `LoginAttempt`): after 5 wrong passwords for one account, or 20 from one IP address, within 15 minutes, login is blocked for 15 minutes, even with the correct password. When the admin sets a new password for a user, that user's block is lifted.
+
 ## Local setup
 
 Requires **Node 22.12+** (Prisma 7). This machine uses fnm: `fnm use 24` (see `.node-version`).

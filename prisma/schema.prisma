@@ -114,6 +114,18 @@ model DocumentImage {
   @@index([documentId])
 }
 
+/// O încercare greșită de autentificare. Folosită pentru a bloca temporar ghicirea parolelor.
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  /// Ce s-a scris în câmpul de email/utilizator (cu litere mici).
+  identifier String
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ip, createdAt])
+}
+
 /// Istoricul unui document: cine a făcut ce și când (cu mesaj opțional).
 model DocumentEvent {
   id         String         @id @default(cuid())

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { generateReadablePassword, hashPassword } from "@/lib/password";
 import { slugify } from "@/lib/slug";
+import { clearLoginFailures } from "@/lib/login-limit";
 import type { Role } from "@/generated/prisma/enums";
 
 type Result = { ok: true; message: string; password?: string } | { ok: false; error: string };
@@ -33,8 +34,14 @@ export async function changeRole(userId: string, role: Role): Promise<Result> {
 export async function resetPassword(userId: string): Promise<Result> {
   await requireAdmin();
   const password = generateReadablePassword();
-  await db.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password) } });
+  const user = await db.user.update({
+    where: { id: userId },
+    data: { passwordHash: await hashPassword(password) },
+    select: { email: true },
+  });
   await db.session.deleteMany({ where: { userId } });
+  // Dacă persoana era blocată după prea multe încercări greșite, o deblocăm.
+  await clearLoginFailures(user.email);
   return { ok: true, message: "Parola nouă a fost setată.", password };
 }
 

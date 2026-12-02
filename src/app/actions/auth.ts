@@ -5,6 +5,14 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/session";
 import { getCurrentUser } from "@/lib/auth";
+import {
+  WINDOW_MINUTES,
+  blockedMessage,
+  clearLoginFailures,
+  clientIp,
+  loginBlockedMinutes,
+  recordLoginFailure,
+} from "@/lib/login-limit";
 
 export type FormState = { error?: string; success?: string } | undefined;
 
@@ -19,17 +27,31 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     return { error: "Vă rugăm să completați adresa de email și parola." };
   }
 
+  // Protecție împotriva ghicirii parolei: după prea multe greșeli, intrarea e blocată temporar
+  // (chiar și cu parola corectă), până trece intervalul sau administratorul setează o parolă nouă.
+  const ip = await clientIp();
+  const waitMinutes = await loginBlockedMinutes(email, ip);
+  if (waitMinutes > 0) return { error: blockedMessage(waitMinutes) };
+
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    const remaining = await recordLoginFailure(email, ip);
+    if (remaining === 0) return { error: blockedMessage(WINDOW_MINUTES) };
+    const warning =
+      remaining <= 2
+        ? ` Atenție: mai aveți ${remaining === 1 ? "o singură încercare" : "2 încercări"} înainte ca intrarea să fie blocată pentru ${WINDOW_MINUTES} minute.`
+        : "";
     return {
       error:
-        "Adresa de email sau parola nu este corectă. Verificați dacă tasta Caps Lock este apăsată și încercați din nou.",
+        "Adresa de email sau parola nu este corectă. Verificați dacă tasta Caps Lock este apăsată și încercați din nou." +
+        warning,
     };
   }
   if (!user.active) {
     return { error: "Acest cont a fost dezactivat. Vă rugăm să luați legătura cu administratorul." };
   }
 
+  await clearLoginFailures(email);
   await createSession(user.id);
   redirect("/panou");
 }

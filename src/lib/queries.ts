@@ -1,0 +1,191 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { db } from "./db";
+import { makeExcerpt, parseBlocks } from "./content";
+
+export async function getTopCategories() {
+  return db.category.findMany({
+    where: { parentId: null },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, slug: true },
+  });
+}
+
+/** Toate categoriile, ca listă plată ordonată (părinte, apoi subcategoriile lui). */
+export async function getCategoryOptions() {
+  const all = await db.category.findMany({
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, parentId: true },
+  });
+  const out: { id: string; label: string }[] = [];
+  for (const parent of all.filter((c) => !c.parentId)) {
+    out.push({ id: parent.id, label: parent.name });
+    for (const child of all.filter((c) => c.parentId === parent.id)) {
+      out.push({ id: child.id, label: `${parent.name} › ${child.name}` });
+    }
+  }
+  return out;
+}
+
+const cardSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  excerpt: true,
+  content: true,
+  publishedAt: true,
+  author: { select: { name: true } },
+  category: { select: { name: true, slug: true } },
+  images: { orderBy: { position: "asc" as const }, take: 1, select: { url: true } },
+};
+
+export type DocumentCardData = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  publishedAt: Date | null;
+  authorName: string;
+  category: { name: string; slug: string } | null;
+  thumbnail: string | null;
+};
+
+type CardRow = {
+  id: string;
+  title: string;
+  slug: string | null;
+  excerpt: string | null;
+  content: unknown;
+  publishedAt: Date | null;
+  author: { name: string };
+  category: { name: string; slug: string } | null;
+  images: { url: string }[];
+};
+
+function toCard(d: CardRow): DocumentCardData {
+  return {
+    id: d.id,
+    title: d.title,
+    slug: d.slug ?? d.id,
+    excerpt: d.excerpt?.trim() || makeExcerpt(parseBlocks(d.content)),
+    publishedAt: d.publishedAt,
+    authorName: d.author.name,
+    category: d.category,
+    thumbnail: d.images[0]?.url ?? null,
+  };
+}
+
+export async function getLatestPublished(limit = 9) {
+  const rows = await db.document.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: { publishedAt: "desc" },
+    take: limit,
+    select: cardSelect,
+  });
+  return rows.map(toCard);
+}
+
+export async function getCategoriesWithCounts() {
+  const cats = await db.category.findMany({
+    where: { parentId: null },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      children: { select: { id: true } },
+    },
+  });
+  const counts = await db.document.groupBy({
+    by: ["categoryId"],
+    where: { status: "PUBLISHED" },
+    _count: { _all: true },
+  });
+  const countMap = new Map(counts.map((c) => [c.categoryId, c._count._all]));
+  return cats.map((c) => ({
+    ...c,
+    count: [c.id, ...c.children.map((ch) => ch.id)].reduce((n, id) => n + (countMap.get(id) ?? 0), 0),
+  }));
+}
+
+export async function getCategoryBySlug(slug: string) {
+  return db.category.findUnique({
+    where: { slug },
+    include: {
+      parent: { select: { name: true, slug: true } },
+      children: { orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, slug: true } },
+    },
+  });
+}
+
+export const PAGE_SIZE = 12;
+
+export async function getPublishedInCategories(categoryIds: string[], page: number) {
+  const where = { status: "PUBLISHED" as const, categoryId: { in: categoryIds } };
+  const [rows, total] = await Promise.all([
+    db.document.findMany({
+      where,
+      orderBy: { publishedAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: cardSelect,
+    }),
+    db.document.count({ where }),
+  ]);
+  return { items: rows.map(toCard), total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export async function getPublishedBySlug(slug: string) {
+  return db.document.findFirst({
+    where: { slug, status: "PUBLISHED" },
+    include: {
+      author: { select: { name: true } },
+      category: { include: { parent: { select: { name: true, slug: true } } } },
+      images: { orderBy: { position: "asc" } },
+    },
+  });
+}
+
+export async function getRelated(categoryId: string | null, excludeId: string) {
+  if (!categoryId) return [];
+  const rows = await db.document.findMany({
+    where: { status: "PUBLISHED", categoryId, id: { not: excludeId } },
+    orderBy: { publishedAt: "desc" },
+    take: 3,
+    select: cardSelect,
+  });
+  return rows.map(toCard);
+}
+
+/** Eticheta pentru datele publice păstrate în cache (titluri pentru metadate etc.). */
+export const PUBLIC_TAG = "public-content";
+
+/** Date pentru <title> și descrierea unui articol publicat (în cache, invalidat la publicare). */
+export async function getArticleMeta(slug: string) {
+  "use cache";
+  cacheTag(PUBLIC_TAG);
+  cacheLife("hours");
+  const doc = await db.document.findFirst({
+    where: { slug, status: "PUBLISHED" },
+    select: {
+      title: true,
+      excerpt: true,
+      content: true,
+      images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+    },
+  });
+  if (!doc) return null;
+  return {
+    title: doc.title,
+    description: doc.excerpt || makeExcerpt(parseBlocks(doc.content), 160),
+    image: doc.images[0]?.url ?? null,
+  };
+}
+
+export async function getCategoryMeta(slug: string) {
+  "use cache";
+  cacheTag(PUBLIC_TAG);
+  cacheLife("hours");
+  return db.category.findUnique({ where: { slug }, select: { name: true, description: true } });
+}

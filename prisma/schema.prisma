@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Rolurile de pe platformă. Orice cont nou este automat SCRIITOR.
+enum Role {
+  ADMIN
+  WRITER
+  CORRECTOR
+  TYPESETTER
+}
+
+/// Drumul unui document: ciornă → corectură → tehnoredactare → publicat.
+/// RETURNED = trimis înapoi autorului cu observații.
+enum DocumentStatus {
+  DRAFT
+  IN_REVIEW
+  RETURNED
+  IN_LAYOUT
+  PUBLISHED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(WRITER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions          Session[]
+  documents         Document[]      @relation("DocumentAuthor")
+  correctedDocs     Document[]      @relation("DocumentCorrector")
+  typesetDocs       Document[]      @relation("DocumentTypesetter")
+  events            DocumentEvent[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  position    Int        @default(0)
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("CategoryTree")
+  documents   Document[]
+  createdAt   DateTime   @default(now())
+
+  @@index([parentId])
+}
+
+model Document {
+  id      String         @id @default(cuid())
+  title   String
+  /// Se generează la publicare; folosit în adresa paginii publice.
+  slug    String?        @unique
+  excerpt String?
+  /// Lista de blocuri: [{ type: "paragraph" | "title" | "subtitle", text: string }]
+  content Json           @default("[]")
+  status  DocumentStatus @default(DRAFT)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  authorId     String
+  author       User    @relation("DocumentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  correctorId  String?
+  corrector    User?   @relation("DocumentCorrector", fields: [correctorId], references: [id], onDelete: SetNull)
+  typesetterId String?
+  typesetter   User?   @relation("DocumentTypesetter", fields: [typesetterId], references: [id], onDelete: SetNull)
+
+  images DocumentImage[]
+  events DocumentEvent[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  submittedAt DateTime?
+  publishedAt DateTime?
+
+  @@index([status])
+  @@index([authorId])
+  @@index([categoryId, status])
+}
+
+model DocumentImage {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  url        String
+  storageKey String
+  caption    String?
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([documentId])
+}
+
+/// Istoricul unui document: cine a făcut ce și când (cu mesaj opțional).
+model DocumentEvent {
+  id         String         @id @default(cuid())
+  documentId String
+  document   Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  fromStatus DocumentStatus?
+  toStatus   DocumentStatus?
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([documentId])
+}

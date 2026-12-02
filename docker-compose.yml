@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: scoala-de-literatura
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: scoala
+      POSTGRES_PASSWORD: scoala_local
+      POSTGRES_DB: scoala_de_literatura
+    ports:
+      - "5432:5432"
+    volumes:
+      - scoala-de-literatura-data:/var/lib/postgresql/data
+
+volumes:
+  scoala-de-literatura-data:

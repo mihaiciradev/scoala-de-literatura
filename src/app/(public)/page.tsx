@@ -2,11 +2,10 @@ import Link from "next/link";
 import { PenLine } from "lucide-react";
 import { DocumentGrid } from "@/components/document-card";
 import { ButtonLink, EmptyState } from "@/components/ui";
-import { getCategoriesWithCounts, getLatestPublished } from "@/lib/queries";
-import { countLabel } from "@/lib/labels";
+import { getCategoriesWithPublished, getLatestPublished } from "@/lib/queries";
 
 export default async function HomePage() {
-  const [latest, categories] = await Promise.all([getLatestPublished(9), getCategoriesWithCounts()]);
+  const [latest, categories] = await Promise.all([getLatestPublished(9), getCategoriesWithPublished()]);
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -30,6 +29,28 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {categories.length ? (
+        <nav aria-labelledby="categorii-titlu" className="mb-12">
+          <h2 id="categorii-titlu" className="mb-3 font-serif text-2xl font-bold">
+            Citește pe categorii
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/categorie/${c.slug}`}
+                  title={c.description ?? undefined}
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-line bg-white px-4 py-2 text-lg hover:border-accent hover:text-accent"
+                >
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="text-base text-muted">({c.count})</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
       <section id="recente" className="scroll-mt-6">
         <h2 className="mb-6 border-b border-line pb-3 font-serif text-3xl font-bold">Cele mai noi texte</h2>
         {latest.length ? (
@@ -37,26 +58,6 @@ export default async function HomePage() {
         ) : (
           <EmptyState>Încă nu a fost publicat niciun text. Reveniți în curând!</EmptyState>
         )}
-      </section>
-
-      <section className="mt-16">
-        <h2 className="mb-6 border-b border-line pb-3 font-serif text-3xl font-bold">Categorii</h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/categorie/${c.slug}`}
-                className="flex h-full flex-col rounded-xl border border-line bg-white p-5 hover:border-accent"
-              >
-                <span className="font-serif text-xl font-bold">{c.name}</span>
-                {c.description ? <span className="mt-1 text-base text-ink-soft">{c.description}</span> : null}
-                <span className="mt-auto pt-3 text-sm text-muted">
-                  {countLabel(c.count, "text publicat", "texte publicate")}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

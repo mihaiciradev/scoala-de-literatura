@@ -3,14 +3,6 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
 import { makeExcerpt, parseBlocks } from "./content";
 
-export async function getTopCategories() {
-  return db.category.findMany({
-    where: { parentId: null },
-    orderBy: [{ position: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true },
-  });
-}
-
 /** Toate categoriile, ca listă plată ordonată (părinte, apoi subcategoriile lui). */
 export async function getCategoryOptions() {
   const all = await db.category.findMany({
@@ -85,7 +77,8 @@ export async function getLatestPublished(limit = 9) {
   return rows.map(toCard);
 }
 
-export async function getCategoriesWithCounts() {
+/** Categoriile principale care au cel puțin un text publicat (inclusiv în subcategorii). */
+export async function getCategoriesWithPublished() {
   const cats = await db.category.findMany({
     where: { parentId: null },
     orderBy: [{ position: "asc" }, { name: "asc" }],
@@ -103,10 +96,12 @@ export async function getCategoriesWithCounts() {
     _count: { _all: true },
   });
   const countMap = new Map(counts.map((c) => [c.categoryId, c._count._all]));
-  return cats.map((c) => ({
-    ...c,
-    count: [c.id, ...c.children.map((ch) => ch.id)].reduce((n, id) => n + (countMap.get(id) ?? 0), 0),
-  }));
+  return cats
+    .map((c) => ({
+      ...c,
+      count: [c.id, ...c.children.map((ch) => ch.id)].reduce((n, id) => n + (countMap.get(id) ?? 0), 0),
+    }))
+    .filter((c) => c.count > 0);
 }
 
 export async function getCategoryBySlug(slug: string) {

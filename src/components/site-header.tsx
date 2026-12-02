@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BookOpen, LayoutDashboard, LogIn, UserPlus } from "lucide-react";
 import { getShellUser } from "@/lib/auth";
-import { getTopCategories } from "@/lib/queries";
 import { ROLE_LABELS } from "@/lib/labels";
 import { ButtonLink } from "./ui";
 
@@ -20,11 +19,6 @@ export function SiteHeader() {
           <HeaderUser />
         </Suspense>
       </div>
-      <nav aria-label="Categorii" className="border-t border-line bg-paper">
-        <Suspense fallback={<div className="h-12" />}>
-          <CategoryNav />
-        </Suspense>
-      </nav>
     </header>
   );
 }
@@ -56,29 +50,6 @@ async function HeaderUser() {
         Creează cont
       </ButtonLink>
     </div>
-  );
-}
-
-async function CategoryNav() {
-  const categories = await getTopCategories();
-  return (
-    <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2 text-base">
-      <li>
-        <Link href="/" className="block whitespace-nowrap rounded-md px-3 py-2 font-semibold hover:bg-paper-dark">
-          Acasă
-        </Link>
-      </li>
-      {categories.map((c) => (
-        <li key={c.id}>
-          <Link
-            href={`/categorie/${c.slug}`}
-            className="block whitespace-nowrap rounded-md px-3 py-2 hover:bg-paper-dark"
-          >
-            {c.name}
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 

@@ -19,9 +19,20 @@ async function hashPassword(password: string) {
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
+/** Elimină spațiile și ghilimelele puse din greșeală în jurul valorii (ex. "admin" sau 'admin'). */
+function cleanEnv(value: string | undefined) {
+  const v = value?.trim();
+  if (!v) return undefined;
+  const quoted = v.length >= 2 && (v[0] === '"' || v[0] === "'") && v[v.length - 1] === v[0];
+  return quoted ? v.slice(1, -1).trim() || undefined : v;
+}
+
 async function main() {
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@scoala-de-literatura.ro").toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const adminEmail = (cleanEnv(process.env.SEED_ADMIN_EMAIL) ?? "admin@scoala-de-literatura.ro").toLowerCase();
+  const adminPassword = cleanEnv(process.env.SEED_ADMIN_PASSWORD);
+  // SEED_ADMIN_RESET=1 rescrie parola administratorului existent (recuperare). Ștergeți variabila după folosire.
+  const reset = ["1", "true", "da"].includes(cleanEnv(process.env.SEED_ADMIN_RESET)?.toLowerCase() ?? "");
+
   if (!adminPassword) {
     // Pe Vercel, seed-ul rulează la fiecare deploy; fără variabile, doar îl sărim.
     if (process.env.VERCEL) {
@@ -30,10 +41,19 @@ async function main() {
     }
     throw new Error("Setați SEED_ADMIN_PASSWORD în .env");
   }
+  console.log(`ℹ administrator: utilizator „${adminEmail}”, parola are ${adminPassword.length} caractere.`);
+
   const existing = await db.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
-  if (existing) {
+  if (existing && !reset) {
     // Nu suprascriem parola: administratorul o poate schimba din „Contul meu”.
-    console.log(`✔ administratorul există deja: ${adminEmail}`);
+    console.log(`✔ administratorul există deja: ${adminEmail} (parola nu a fost schimbată)`);
+  } else if (existing) {
+    await db.user.update({
+      where: { id: existing.id },
+      data: { passwordHash: await hashPassword(adminPassword), role: "ADMIN", active: true },
+    });
+    await db.session.deleteMany({ where: { userId: existing.id } });
+    console.log(`✔ parola administratorului a fost resetată: ${adminEmail}. Ștergeți acum SEED_ADMIN_RESET din Vercel.`);
   } else {
     await db.user.create({
       data: {
@@ -45,6 +65,8 @@ async function main() {
     });
     console.log(`✔ administrator creat: ${adminEmail}`);
   }
+  // Încercările greșite făcute înainte (ex. cât timp contul nu exista) nu trebuie să-l blocheze.
+  await db.loginAttempt.deleteMany({ where: { identifier: adminEmail } });
 
   if (process.argv.includes("--demo")) await seedDemo();
 }

@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/api/fisiere/"],
-        disallow: ["/panou", "/api/", "/autentificare", "/inregistrare", "/parola-uitata"],
+        disallow: ["/panou", "/api/", "/autentificare", "/inregistrare", "/parola-uitata", "/cautare"],
       },
     ],
     sitemap: `${siteUrl()}/sitemap.xml`,

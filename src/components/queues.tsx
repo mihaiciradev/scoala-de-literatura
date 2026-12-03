@@ -1,20 +1,71 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArrowRight, CheckCircle2, FilePlus2, Sparkles } from "lucide-react";
 import type { CurrentUser } from "@/lib/auth";
-import { listDocuments } from "@/lib/panel-queries";
+import { listDocuments, type DocumentListItem } from "@/lib/panel-queries";
+import { countLabel } from "@/lib/labels";
 import { DocumentList } from "./document-list";
-import { HelpBox } from "./ui";
+import { HelpBox, SectionHeading, buttonClass, cn } from "./ui";
 
-function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }) {
+/**
+ * Chenarul „Următorul pas”: spune clar, într-o propoziție, ce este de făcut acum,
+ * cu un singur buton mare care duce exact acolo.
+ */
+function NextStep({
+  tone = "accent",
+  title,
+  text,
+  href,
+  button,
+}: {
+  tone?: "accent" | "calm";
+  title: string;
+  text: ReactNode;
+  href?: string;
+  button?: ReactNode;
+}) {
   return (
-    <h2 className="mb-3 mt-8 flex items-center gap-3 font-serif text-2xl font-bold">
-      {children}
-      {typeof count === "number" ? (
-        <span className="rounded-full bg-ink px-3 py-0.5 font-sans text-base font-bold text-white">{count}</span>
+    <section
+      className={cn(
+        "mb-8 flex flex-col gap-5 rounded-2xl border-2 p-6 sm:flex-row sm:items-center sm:justify-between",
+        tone === "accent" ? "border-accent/30 bg-accent-soft" : "border-emerald-200 bg-emerald-50",
+      )}
+      aria-labelledby="pas-urmator"
+    >
+      <div className="flex gap-4">
+        <span
+          className={cn(
+            "flex size-12 shrink-0 items-center justify-center rounded-full",
+            tone === "accent" ? "bg-accent text-white" : "bg-emerald-600 text-white",
+          )}
+        >
+          {tone === "accent" ? (
+            <Sparkles className="size-6" aria-hidden />
+          ) : (
+            <CheckCircle2 className="size-6" aria-hidden />
+          )}
+        </span>
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-muted">Următorul pas</p>
+          <h2 id="pas-urmator" className="mt-0.5 font-serif text-2xl font-bold leading-snug">
+            {title}
+          </h2>
+          <p className="mt-1 text-lg text-ink-soft">{text}</p>
+        </div>
+      </div>
+      {href && button ? (
+        <Link href={href} className={cn(buttonClass("primary", "lg"), "shrink-0")}>
+          {button}
+          <ArrowRight className="size-5" aria-hidden />
+        </Link>
       ) : null}
-    </h2>
+    </section>
   );
 }
 
-export async function WriterQueues({ user }: { user: CurrentUser }) {
+const open = (d: DocumentListItem) => `/panou/documente/${d.id}`;
+
+export async function WriterQueues({ user, intro }: { user: CurrentUser; intro?: ReactNode }) {
   const [returned, drafts, inProgress] = await Promise.all([
     listDocuments({ authorId: user.id, status: "RETURNED" }),
     listDocuments({ authorId: user.id, status: "DRAFT" }),
@@ -22,18 +73,55 @@ export async function WriterQueues({ user }: { user: CurrentUser }) {
   ]);
   return (
     <>
+      {returned[0] ? (
+        <NextStep
+          title={`Corectorul v-a returnat „${returned[0].title}”`}
+          text="Deschideți documentul, citiți mesajul din chenarul roșu, faceți modificările și trimiteți-l din nou la corectură."
+          href={open(returned[0])}
+          button="Deschide documentul"
+        />
+      ) : drafts[0] ? (
+        <NextStep
+          title={`Continuați să scrieți „${drafts[0].title}”`}
+          text="Ciorna vă așteaptă exact cum ați lăsat-o. Când ați terminat, apăsați „Trimite la corectură”."
+          href={open(drafts[0])}
+          button="Continuă scrisul"
+        />
+      ) : (
+        <NextStep
+          title="Scrieți un text nou"
+          text={
+            inProgress.length
+              ? `Aveți ${countLabel(inProgress.length, "text", "texte")} la redacție. Între timp, puteți începe altul.`
+              : "Alegeți un titlu și o categorie, apoi scrieți direct pe site."
+          }
+          href="/panou/documente/nou"
+          button={
+            <>
+              <FilePlus2 className="size-5" aria-hidden />
+              Scrie un document nou
+            </>
+          }
+        />
+      )}
+
+      {intro}
+
       {returned.length ? (
         <>
-          <SectionTitle count={returned.length}>Returnate pentru modificări</SectionTitle>
-          <p className="mb-3 text-ink-soft">
-            Corectorul v-a trimis aceste documente înapoi. Citiți mesajul, faceți modificările și trimiteți-le din
-            nou la corectură.
-          </p>
+          <SectionHeading
+            count={returned.length}
+            hint="Corectorul v-a trimis aceste documente înapoi. Citiți mesajul, faceți modificările și trimiteți-le din nou."
+          >
+            Returnate pentru modificări
+          </SectionHeading>
           <DocumentList docs={returned} showAuthor={false} showNote empty="" openLabel="Deschide și modifică" />
         </>
       ) : null}
 
-      <SectionTitle count={drafts.length}>Ciornele mele</SectionTitle>
+      <SectionHeading count={drafts.length} hint="Textele la care lucrați. Doar dumneavoastră le vedeți.">
+        Ciornele mele
+      </SectionHeading>
       <DocumentList
         docs={drafts}
         showAuthor={false}
@@ -41,11 +129,12 @@ export async function WriterQueues({ user }: { user: CurrentUser }) {
         openLabel="Continuă scrisul"
       />
 
-      <SectionTitle count={inProgress.length}>Trimise la redacție</SectionTitle>
-      <p className="mb-3 text-ink-soft">
-        Aceste documente sunt la corectură sau la tehnoredactare. Nu trebuie să faceți nimic; vă anunțăm aici dacă
-        vă sunt returnate.
-      </p>
+      <SectionHeading
+        count={inProgress.length}
+        hint="Sunt la corectură sau la tehnoredactare. Nu trebuie să faceți nimic; dacă vă sunt returnate, apar mai sus."
+      >
+        Trimise la redacție
+      </SectionHeading>
       <DocumentList docs={inProgress} showAuthor={false} empty="Nu aveți documente trimise în acest moment." />
     </>
   );
@@ -58,26 +147,48 @@ export async function CorrectorQueues({ user }: { user: CurrentUser }) {
   ]);
   return (
     <>
+      {mine[0] ? (
+        <NextStep
+          title={`Continuați corectura la „${mine[0].title}”`}
+          text="L-ați preluat deja. Corectați textul (se salvează singur), apoi trimiteți-l la tehnoredactare sau înapoi autorului."
+          href={open(mine[0])}
+          button="Continuă corectura"
+        />
+      ) : waiting[0] ? (
+        <NextStep
+          title={`${countLabel(waiting.length, "document așteaptă", "documente așteaptă")} un corector`}
+          text={`Cel mai vechi este „${waiting[waiting.length - 1].title}”. Deschideți-l și apăsați „Preiau documentul pentru corectură”.`}
+          href={open(waiting[waiting.length - 1])}
+          button="Deschide documentul"
+        />
+      ) : (
+        <NextStep
+          tone="calm"
+          title="Nu aveți nimic de corectat acum"
+          text="Când un scriitor trimite un text la corectură, îl veți vedea aici. Reveniți mai târziu."
+        />
+      )}
+
       <HelpBox title="Ce face un corector, pas cu pas">
         <ol>
           <li>
-            În lista <strong>„Așteaptă un corector”</strong> alegeți un document și apăsați <strong>„Deschide”</strong>.
+            Din lista <strong>„Așteaptă un corector”</strong> deschideți un document.
           </li>
           <li>
-            Apăsați butonul <strong>„Preiau documentul pentru corectură”</strong>. Astfel ceilalți corectori știu că
-            vă ocupați dumneavoastră de el.
+            Apăsați <strong>„Preiau documentul pentru corectură”</strong>. Ceilalți corectori vor ști că vă ocupați
+            dumneavoastră de el.
           </li>
+          <li>Corectați textul direct în pagină. Modificările se salvează singure.</li>
           <li>
-            Corectați textul direct în pagină și apăsați <strong>„Salvează modificările”</strong>.
-          </li>
-          <li>
-            La final alegeți: <strong>„Trimite la tehnoredactare”</strong> (dacă textul este bun) sau{" "}
-            <strong>„Trimite înapoi autorului”</strong> (dacă autorul trebuie să mai lucreze la el).
+            La final alegeți <strong>„Trimite la tehnoredactare”</strong> (textul este bun) sau{" "}
+            <strong>„Trimite înapoi autorului”</strong> (autorul mai are de lucru).
           </li>
         </ol>
       </HelpBox>
 
-      <SectionTitle count={mine.length}>Documentele preluate de dumneavoastră</SectionTitle>
+      <SectionHeading count={mine.length} hint="Documentele pe care le corectați acum.">
+        Preluate de dumneavoastră
+      </SectionHeading>
       <DocumentList
         docs={mine}
         showNote
@@ -85,7 +196,9 @@ export async function CorrectorQueues({ user }: { user: CurrentUser }) {
         openLabel="Continuă corectura"
       />
 
-      <SectionTitle count={waiting.length}>Așteaptă un corector</SectionTitle>
+      <SectionHeading count={waiting.length} hint="Texte trimise de scriitori, pe care nu le-a preluat încă nimeni.">
+        Așteaptă un corector
+      </SectionHeading>
       <DocumentList docs={waiting} empty="Nu există documente care să aștepte corectura. Reveniți mai târziu." />
     </>
   );
@@ -99,18 +212,39 @@ export async function TypesetterQueues({ user }: { user: CurrentUser }) {
   ]);
   return (
     <>
+      {mine[0] ? (
+        <NextStep
+          title={`Pregătiți pentru publicare „${mine[0].title}”`}
+          text="Verificați titlul, descrierea, categoria și imaginile, apoi apăsați „Publică pe site”."
+          href={open(mine[0])}
+          button="Continuă"
+        />
+      ) : waiting[0] ? (
+        <NextStep
+          title={`${countLabel(waiting.length, "document corectat așteaptă", "documente corectate așteaptă")} publicarea`}
+          text={`Cel mai vechi este „${waiting[waiting.length - 1].title}”. Deschideți-l și apăsați „Preiau documentul pentru tehnoredactare”.`}
+          href={open(waiting[waiting.length - 1])}
+          button="Deschide documentul"
+        />
+      ) : (
+        <NextStep
+          tone="calm"
+          title="Nu aveți nimic de publicat acum"
+          text="Când un corector termină un text, îl veți vedea aici. Reveniți mai târziu."
+        />
+      )}
+
       <HelpBox title="Ce face un tehnoredactor, pas cu pas">
         <ol>
           <li>
-            În lista <strong>„Așteaptă un tehnoredactor”</strong> alegeți un document corectat și apăsați{" "}
-            <strong>„Deschide”</strong>.
+            Din lista <strong>„Așteaptă un tehnoredactor”</strong> deschideți un document corectat.
           </li>
           <li>
             Apăsați <strong>„Preiau documentul pentru tehnoredactare”</strong>.
           </li>
           <li>
             Verificați titlul, descrierea scurtă, categoria și imaginile (maxim 3; prima este imaginea principală).
-            Apăsați <strong>„Salvează modificările”</strong>.
+            Urmăriți și lista „Cum va fi găsit pe Google”.
           </li>
           <li>
             Apăsați <strong>„Publică pe site”</strong>. Dacă textul mai are greșeli, îl puteți trimite înapoi la
@@ -119,7 +253,9 @@ export async function TypesetterQueues({ user }: { user: CurrentUser }) {
         </ol>
       </HelpBox>
 
-      <SectionTitle count={mine.length}>Documentele preluate de dumneavoastră</SectionTitle>
+      <SectionHeading count={mine.length} hint="Documentele pe care le pregătiți acum.">
+        Preluate de dumneavoastră
+      </SectionHeading>
       <DocumentList
         docs={mine}
         showNote
@@ -127,10 +263,12 @@ export async function TypesetterQueues({ user }: { user: CurrentUser }) {
         openLabel="Continuă"
       />
 
-      <SectionTitle count={waiting.length}>Așteaptă un tehnoredactor</SectionTitle>
+      <SectionHeading count={waiting.length} hint="Texte corectate, pe care nu le-a preluat încă nimeni.">
+        Așteaptă un tehnoredactor
+      </SectionHeading>
       <DocumentList docs={waiting} showNote empty="Nu există documente care să aștepte tehnoredactarea." />
 
-      <SectionTitle>Publicate recent</SectionTitle>
+      <SectionHeading hint="Ultimele 10 texte apărute pe site.">Publicate recent</SectionHeading>
       <DocumentList docs={published} empty="Nu a fost publicat încă niciun document." openLabel="Vezi" />
     </>
   );

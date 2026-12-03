@@ -8,11 +8,11 @@ const GUIDES: Record<Role, { title: string; steps: string[] }> = {
     title: "Cum scrieți și trimiteți un document",
     steps: [
       "În meniul din stânga apăsați „Scrie un document nou”.",
-      "Scrieți titlul, alegeți categoria și apăsați „Creează documentul și începe să scrii”.",
-      "Scrieți textul în căsuțele mari. Fiecare căsuță poate fi Text normal, Titlu sau Subtitlu (alegeți din lista „Tip”).",
-      "Pentru un paragraf nou sau o strofă nouă, apăsați „Adaugă text normal”. Pentru un vers nou, apăsați Enter.",
+      "Scrieți titlul, apăsați pe categoria potrivită și apoi pe „Creează și începe să scrii”.",
+      "Scrieți textul în căsuțele mari. Deasupra fiecărei căsuțe alegeți dacă este Text normal, Titlu sau Subtitlu.",
+      "Pentru un paragraf nou sau o strofă nouă, apăsați „Adaugă text normal”. Pentru un vers nou, apăsați Enter. Puteți lipi și un text întreg din Word.",
       "Dacă vreți, adăugați până la 3 imagini. Prima este imaginea principală.",
-      "Apăsați des butonul roșu „Salvează modificările” din dreapta.",
+      "Nu trebuie să salvați: textul se salvează singur la câteva secunde după ce vă opriți din scris.",
       "Când ați terminat, apăsați „Trimite la corectură”. Un corector îl va citi.",
       "Dacă documentul vă este returnat, îl veți vedea pe pagina de start, cu mesajul corectorului în chenar roșu.",
     ],
@@ -23,7 +23,7 @@ const GUIDES: Record<Role, { title: string; steps: string[] }> = {
       "În meniul din stânga apăsați „Documente de corectat”.",
       "În lista „Așteaptă un corector” apăsați „Deschide” pe documentul ales.",
       "Apăsați „Preiau documentul pentru corectură”. De acum documentul este al dumneavoastră.",
-      "Corectați textul direct în căsuțe. Apăsați des „Salvează modificările”.",
+      "Corectați textul direct în căsuțe. Modificările se salvează singure.",
       "Puteți apăsa „Cum va arăta pe site” ca să vedeți textul așa cum îl vor citi cititorii.",
       "Dacă textul este bun: apăsați „Trimite la tehnoredactare”.",
       "Dacă autorul trebuie să mai lucreze: apăsați „Trimite înapoi autorului” și scrieți-i ce să modifice.",
@@ -37,7 +37,7 @@ const GUIDES: Record<Role, { title: string; steps: string[] }> = {
       "În lista „Așteaptă un tehnoredactor” apăsați „Deschide” pe documentul ales.",
       "Apăsați „Preiau documentul pentru tehnoredactare”.",
       "Verificați titlul, descrierea scurtă și categoria. Aranjați imaginile: prima este imaginea principală.",
-      "Apăsați „Salvează modificările”, apoi „Cum va arăta pe site” ca să verificați rezultatul.",
+      "Apăsați „Cum va arăta pe site” ca să verificați rezultatul. Urmăriți și lista „Cum va fi găsit pe Google”.",
       "Apăsați „Publică pe site”. Documentul apare imediat pe site.",
       "Dacă textul mai are greșeli, apăsați „Trimite înapoi la corectură” și scrieți ce trebuie verificat.",
       "Un document publicat poate fi retras cu „Retrage de pe site”, modificat și publicat din nou.",
@@ -111,15 +111,15 @@ export default async function HelpPage() {
           <div>
             <dt className="font-bold">Nu pot modifica textul.</dt>
             <dd>
-              Textul poate fi modificat doar de persoana la care se află documentul în acel moment. Citiți chenarul
-              albastru „Situația acestui document” din pagina documentului.
+              Textul poate fi modificat doar de persoana la care se află documentul în acel moment. Citiți rubrica
+              „Ce înseamnă pentru dumneavoastră” de sub cei 4 pași, în pagina documentului.
             </dd>
           </div>
           <div>
-            <dt className="font-bold">Am închis pagina fără să salvez.</dt>
+            <dt className="font-bold">Am închis pagina. S-a pierdut textul?</dt>
             <dd>
-              Modificările nesalvate se pierd. Site-ul vă avertizează înainte să închideți pagina, dacă aveți ceva
-              nesalvat. Obișnuiți-vă să apăsați des „Salvează modificările”.
+              Nu. Textul se salvează singur la câteva secunde după ce vă opriți din scris. În dreapta (sau jos, pe
+              ecrane mici) scrie „Salvat la ora…”. Dacă vreți să fiți siguri, apăsați „Salvează acum” sau Ctrl + S.
             </dd>
           </div>
           <div>

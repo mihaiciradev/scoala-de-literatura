@@ -1,10 +1,14 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PenLine } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Globe, PenLine } from "lucide-react";
 import { DocumentGrid, FeaturedDocument } from "@/components/document-card";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, buttonClass, cn } from "@/components/ui";
+import { countLabel } from "@/lib/labels";
 import { getCategoriesWithPublished, getLatestPublished } from "@/lib/queries";
 import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import heroImage from "@/assets/biblioteca.webp";
+import writeImage from "@/assets/pana-si-carte.webp";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} | Revistă de presă literară` },
@@ -25,6 +29,11 @@ export default async function HomePage() {
       url: siteUrl(),
       description: SITE_DESCRIPTION,
       inLanguage: SITE_LANG,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${siteUrl()}/cautare?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
     },
     {
       "@context": "https://schema.org",
@@ -36,63 +45,174 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <section className="py-12 sm:py-16">
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Revistă de presă literară</p>
-        <h1 className="mt-3 max-w-3xl font-serif text-4xl font-bold leading-tight text-balance sm:text-5xl">
-          Cronici, eseuri, poezie și proză
-        </h1>
-        <p className="mt-4 max-w-2xl text-xl text-ink-soft text-pretty">
-          Școala de Literatură publică texte de presă literară: editoriale, recenzii, interviuri, evocări și
-          semnalări de apariții editoriale.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink href="/inregistrare" size="lg">
-            <PenLine className="size-5" aria-hidden />
-            Vreau să scriu
-          </ButtonLink>
-          <ButtonLink href="#recente" variant="secondary" size="lg">
-            Citește cele mai noi texte
-          </ButtonLink>
+
+      {/* Prima impresie: fotografie de bibliotecă, titlul revistei și cele două drumuri principale */}
+      <section className="mx-auto max-w-6xl px-4 pt-6">
+        <div className="relative isolate overflow-hidden rounded-3xl bg-ink">
+          <Image
+            src={heroImage}
+            alt=""
+            fill
+            preload
+            placeholder="blur"
+            sizes="(max-width: 1200px) 100vw, 1152px"
+            className="-z-10 object-cover opacity-60"
+          />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
+          <div className="max-w-2xl px-7 py-16 text-paper sm:px-12 sm:py-24">
+            <p className="text-sm font-bold uppercase tracking-[0.25em] text-paper/70">Revistă de presă literară</p>
+            <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
+              Cronici, eseuri, poezie și proză
+            </h1>
+            <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
+              Texte despre cărți, autori și evenimente culturale, scrise de autori și citite cu grijă de redacție
+              înainte de a ajunge la dumneavoastră.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#recente" className={cn(buttonClass("secondary", "lg"), "border-paper bg-paper text-ink hover:bg-white")}>
+                Citește cele mai noi texte
+                <ArrowRight className="size-5" aria-hidden />
+              </a>
+              <Link
+                href="/inregistrare"
+                className={cn(buttonClass("secondary", "lg"), "border-paper/40 bg-transparent text-paper hover:bg-white/10")}
+              >
+                <PenLine className="size-5" aria-hidden />
+                Scrie pentru revistă
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {categories.length ? (
-        <nav aria-labelledby="categorii-titlu" className="mb-12">
-          <h2 id="categorii-titlu" className="mb-3 font-serif text-2xl font-bold">
-            Citește pe categorii
+      <div className="mx-auto max-w-6xl px-4">
+        {categories.length ? (
+          <nav aria-labelledby="categorii-titlu" className="mt-14">
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <h2 id="categorii-titlu" className="font-serif text-3xl font-bold">
+                Citește pe categorii
+              </h2>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/categorie/${c.slug}`}
+                    title={c.description ?? undefined}
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md"
+                  >
+                    <span>
+                      <span className="block font-serif text-xl font-bold group-hover:text-accent">{c.name}</span>
+                      <span className="text-base text-muted">{countLabel(c.count, "text", "texte")}</span>
+                    </span>
+                    <ArrowRight
+                      className="size-5 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-1 group-hover:text-accent"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+
+        <section id="recente" className="mt-16 scroll-mt-28" aria-labelledby="recente-titlu">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+            <h2 id="recente-titlu" className="font-serif text-3xl font-bold sm:text-4xl">
+              Cele mai noi texte
+            </h2>
+            {latest.length ? (
+              <Link href="/texte" className="inline-flex items-center gap-2 text-lg font-semibold text-accent hover:underline">
+                Vezi toate textele
+                <ArrowRight className="size-5" aria-hidden />
+              </Link>
+            ) : null}
+          </div>
+          {featured ? (
+            <div className="space-y-8 lg:space-y-10">
+              <FeaturedDocument doc={featured} />
+              {rest.length ? <DocumentGrid docs={rest} /> : null}
+            </div>
+          ) : (
+            <EmptyState>Încă nu a fost publicat niciun text. Reveniți în curând.</EmptyState>
+          )}
+          {rest.length >= 3 ? (
+            <div className="mt-10 text-center">
+              <ButtonLink href="/texte" variant="secondary" size="lg">
+                Vezi toate textele publicate
+                <ArrowRight className="size-5" aria-hidden />
+              </ButtonLink>
+            </div>
+          ) : null}
+        </section>
+
+        <WriteForUs />
+      </div>
+    </>
+  );
+}
+
+/** Invitație pentru autori, cu drumul unui text explicat în trei pași. */
+function WriteForUs() {
+  const steps = [
+    { icon: PenLine, title: "Scrieți textul", text: "Vă creați un cont gratuit și scrieți direct pe site, cu imagini." },
+    {
+      icon: BookOpenCheck,
+      title: "Redacția îl citește",
+      text: "Un corector îl citește cu atenție, iar tehnoredactorul îl pregătește.",
+    },
+    { icon: Globe, title: "Textul apare pe site", text: "După publicare, textul poate fi citit și distribuit de oricine." },
+  ];
+  return (
+    <section className="mt-24 overflow-hidden rounded-3xl border border-line bg-white shadow-sm" aria-labelledby="scrie-titlu">
+      <div className="grid lg:grid-cols-[1fr_1.1fr]">
+        <div className="relative min-h-64 lg:min-h-full">
+          <Image
+            src={writeImage}
+            alt=""
+            fill
+            placeholder="blur"
+            sizes="(max-width: 1024px) 100vw, 540px"
+            className="object-cover"
+          />
+        </div>
+        <div className="p-8 sm:p-12">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Pentru autori</p>
+          <h2 id="scrie-titlu" className="mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl">
+            Aveți un text de publicat?
           </h2>
-          <ul className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/categorie/${c.slug}`}
-                  title={c.description ?? undefined}
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-line bg-white px-4 py-2 text-lg transition-colors duration-200 hover:border-accent hover:text-accent"
-                >
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="text-base text-muted">({c.count})</span>
-                </Link>
+          <p className="mt-3 text-lg text-ink-soft">
+            Primim cronici, recenzii, eseuri, poezie, proză scurtă și tot ce ține de viața literară.
+          </p>
+          <ol className="mt-8 space-y-6">
+            {steps.map((s, i) => (
+              <li key={s.title} className="flex gap-4">
+                <span className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                  <s.icon className="size-6" aria-hidden />
+                  <span className="absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
+                    {i + 1}
+                  </span>
+                </span>
+                <span>
+                  <span className="block text-lg font-bold">{s.title}</span>
+                  <span className="text-lg text-ink-soft">{s.text}</span>
+                </span>
               </li>
             ))}
-          </ul>
-        </nav>
-      ) : null}
-
-      <section id="recente" className="scroll-mt-24" aria-labelledby="recente-titlu">
-        <h2 id="recente-titlu" className="mb-6 border-b border-line pb-3 font-serif text-3xl font-bold">
-          Cele mai noi texte
-        </h2>
-        {featured ? (
-          <div className="space-y-8">
-            <FeaturedDocument doc={featured} />
-            {rest.length ? <DocumentGrid docs={rest} /> : null}
+          </ol>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <ButtonLink href="/inregistrare" size="lg">
+              <PenLine className="size-5" aria-hidden />
+              Creează un cont de autor
+            </ButtonLink>
+            <ButtonLink href="/autentificare" variant="ghost" size="lg">
+              Am deja cont
+            </ButtonLink>
           </div>
-        ) : (
-          <EmptyState>Încă nu a fost publicat niciun text. Reveniți în curând.</EmptyState>
-        )}
-      </section>
-    </div>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteImage, makeCoverImage, updateImageCaption } from "@/app/actions/documents";
-import { Button, Tip, cn } from "../ui";
+import { Button, cn } from "../ui";
 
 export type EditorImage = { id: string; url: string; caption: string | null };
 
@@ -43,6 +43,7 @@ export function ImageManager({
 }) {
   const [images, setImages] = useState(initial);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export function ImageManager({
   }
 
   return (
-    <section className="rounded-xl border border-line bg-white p-5">
+    <section className="@container rounded-2xl border border-line bg-white p-5 sm:p-6">
       <h2 className="font-serif text-2xl font-bold">
         Imagini <span className="font-sans text-lg font-normal text-muted">({images.length} din {MAX})</span>
       </h2>
@@ -114,9 +115,9 @@ export function ImageManager({
       </p>
 
       {images.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
           {images.map((img, i) => (
-            <li key={img.id} className={cn("rounded-lg border-2 p-3", i === 0 ? "border-accent" : "border-line")}>
+            <li key={img.id} className={cn("rounded-xl border-2 p-3", i === 0 ? "border-accent" : "border-line")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.caption ?? ""} className="aspect-[4/3] w-full rounded-md object-cover" />
               {i === 0 ? (
@@ -151,7 +152,23 @@ export function ImageManager({
       )}
 
       {editable && images.length < MAX ? (
-        <div className="mt-4 space-y-3">
+        <div
+          className={cn(
+            "mt-5 flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors",
+            dragging ? "border-accent bg-accent-soft" : "border-ink/20 bg-paper/60",
+          )}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f && !busy) upload(f);
+          }}
+        >
           <input
             ref={inputRef}
             type="file"
@@ -162,12 +179,21 @@ export function ImageManager({
               if (f) upload(f);
             }}
           />
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => inputRef.current?.click()}>
-            <ImagePlus className="size-5" aria-hidden />
-            {busy ? "Se încarcă imaginea…" : "Adaugă o imagine din calculator"}
+          <span className="flex size-14 items-center justify-center rounded-full bg-white text-accent shadow-sm">
+            <ImagePlus className="size-7" aria-hidden />
+          </span>
+          <Button type="button" size="lg" disabled={busy} onClick={() => inputRef.current?.click()}>
+            {busy ? "Se încarcă imaginea…" : "Alege o imagine din calculator"}
           </Button>
-          <Tip>Fotografiile mari sunt micșorate automat. Nu trebuie să le pregătiți dinainte.</Tip>
+          <p className="text-base text-muted">
+            sau trageți fotografia aici cu mouse-ul. Fotografiile mari sunt micșorate automat.
+            {images.length ? ` Mai puteți adăuga ${MAX - images.length === 1 ? "o imagine" : `${MAX - images.length} imagini`}.` : null}
+          </p>
         </div>
+      ) : editable ? (
+        <p className="mt-4 text-base text-muted">
+          Ați adăugat numărul maxim de imagini. Ca să puneți alta, ștergeți mai întâi una dintre ele.
+        </p>
       ) : null}
     </section>
   );
@@ -175,20 +201,32 @@ export function ImageManager({
 
 function CaptionField({ initial, onSave }: { initial: string; onSave: (c: string) => void }) {
   const [value, setValue] = useState(initial);
-  const changed = value !== initial;
+  const [saved, setSaved] = useState(initial);
+  const commit = () => {
+    if (value.trim() === saved.trim()) return;
+    setSaved(value);
+    onSave(value.trim());
+  };
   return (
-    <div className="flex gap-2">
+    <div>
+      <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-ink-soft">Ce se vede în imagine?</span>
       <input
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Ce se vede în imagine? (ex. Coperta volumului)"
-        className="min-w-0 flex-1 rounded-md border-2 border-ink/20 px-2 py-1.5 text-base"
-        aria-label="Descrierea imaginii"
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        placeholder="ex. Coperta volumului"
+        className="w-full rounded-lg border-2 border-ink/20 px-3 py-2 text-base focus:border-accent focus:outline-none"
       />
-      {changed ? (
-        <Button type="button" className="min-h-10 px-3 text-sm" onClick={() => onSave(value)}>
-          Salvează
-        </Button>
+      </label>
+      {!value.trim() ? (
+        <p className="mt-1 text-sm text-amber-800">Scrieți o scurtă descriere. Ajută cititorii și Google.</p>
       ) : null}
     </div>
   );

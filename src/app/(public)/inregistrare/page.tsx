@@ -1,36 +1,35 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { RegisterForm } from "@/components/auth-forms";
-import { Card, HelpBox } from "@/components/ui";
+import { AuthShell } from "@/components/auth-shell";
+import registerImage from "@/assets/caiet-si-stilou.webp";
 
 export const metadata: Metadata = { title: "Creează cont", robots: { index: false, follow: true } };
 
 export default function RegisterPage() {
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-12 md:grid-cols-[1fr_1fr]">
-      <Card className="p-8">
-        <h1 className="mb-6 font-serif text-3xl font-bold">Creează un cont</h1>
-        <RegisterForm />
-      </Card>
-      <div className="space-y-6">
-        <HelpBox title="Ce înseamnă un cont nou">
-          <p>
-            Orice cont nou este un cont de <strong>Scriitor</strong>. Cu el puteți scrie texte și le puteți trimite
-            la corectură. După corectare și tehnoredactare, textele sunt publicate pe site.
-          </p>
-          <p>
-            Dacă faceți parte din echipa redacției (corector, tehnoredactor), creați-vă contul și cereți
-            administratorului să vă schimbe rolul.
-          </p>
-        </HelpBox>
-        <p className="text-lg">
-          Aveți deja cont?{" "}
-          <Link href="/autentificare" className="font-semibold text-accent underline underline-offset-4">
-            Intrați în cont
-          </Link>
-          .
+    <AuthShell
+      title="Creează un cont de autor"
+      subtitle="Durează un minut. Cu acest cont puteți scrie și trimite texte revistei."
+      image={registerImage}
+      quote={{
+        text: "Scrieți, iar redacția are grijă de restul.",
+        note: "Fiecare text este citit de un corector și pregătit de un tehnoredactor înainte de publicare.",
+      }}
+      below={
+        <p className="text-center text-lg text-ink-soft">
+          Faceți parte din redacție (corector sau tehnoredactor)? Creați-vă contul, apoi cereți administratorului să
+          vă schimbe rolul.
         </p>
-      </div>
-    </div>
+      }
+    >
+      <RegisterForm />
+      <p className="mt-8 text-lg">
+        Aveți deja cont?{" "}
+        <Link href="/autentificare" className="font-semibold text-accent underline underline-offset-4">
+          Intrați în cont
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { BookOpen, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getShellUser } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/labels";
 import { logout } from "@/app/actions/auth";
 import { PanelNav } from "@/components/panel-nav";
 import { DomainExpiryWarning } from "@/components/domain-expiry-warning";
-import { Button } from "@/components/ui";
+import { Avatar, Button } from "@/components/ui";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = { title: "Panoul meu", robots: { index: false } };
 
@@ -20,18 +21,12 @@ export const metadata: Metadata = { title: "Panoul meu", robots: { index: false 
 export default function PanelLayout({ children }: LayoutProps<"/panou">) {
   return (
     <div className="flex min-h-screen flex-col text-lg">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/panou" className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-white">
-              <BookOpen className="size-5" aria-hidden />
-            </span>
-            <span className="font-serif text-xl font-bold leading-tight sm:text-2xl">
-              Școala de Literatură
-              <span className="block font-sans text-sm font-normal text-muted">Panoul redacției</span>
-            </span>
+      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <Link href="/panou" className="min-w-0" aria-label="Panoul redacției, pagina de start">
+            <Logo subtitle="Panoul redacției" />
           </Link>
-          <Suspense fallback={<div className="h-12 w-64" />}>
+          <Suspense fallback={<div className="h-12 w-40 sm:w-72" />}>
             <HeaderUser />
           </Suspense>
         </div>
@@ -39,13 +34,13 @@ export default function PanelLayout({ children }: LayoutProps<"/panou">) {
       <Suspense fallback={null}>
         <DomainExpiryWarning />
       </Suspense>
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 py-6 lg:grid-cols-[270px_1fr]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[280px_1fr] lg:gap-10 lg:py-8">
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-6">
           <Suspense fallback={<NavPlaceholder />}>
             <RoleNav />
           </Suspense>
         </aside>
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0 pb-16">{children}</main>
       </div>
     </div>
   );
@@ -55,22 +50,29 @@ async function HeaderUser() {
   const user = await getShellUser();
   if (!user) redirect("/autentificare");
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p className="text-right text-base leading-tight">
-        Sunteți autentificat ca <strong>{user.name}</strong>
-        <span className="block text-muted">
-          Rol: <strong className="text-ink">{ROLE_LABELS[user.role]}</strong>
+    <div className="flex items-center gap-3">
+      <Link
+        href="/panou/cont"
+        className="flex items-center gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-paper"
+        title="Contul meu"
+      >
+        <Avatar name={user.name} />
+        <span className="hidden text-base leading-tight md:block">
+          <strong className="block">{user.name}</strong>
+          <span className="text-muted">{ROLE_LABELS[user.role]}</span>
         </span>
-      </p>
+      </Link>
       <form action={logout}>
-        <Button variant="secondary" type="submit">
+        <Button variant="secondary" type="submit" className="px-4">
           <LogOut className="size-5" aria-hidden />
-          Ieșire din cont
+          <span className="hidden sm:inline">Ieșire din cont</span>
+          <span className="sm:hidden">Ieșire</span>
         </Button>
       </form>
     </div>
   );
 }
+
 
 async function RoleNav() {
   const user = await getShellUser();
@@ -82,7 +84,7 @@ function NavPlaceholder() {
   return (
     <div className="space-y-2" aria-hidden>
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-lg bg-paper-dark" />
+        <div key={i} className="h-14 animate-pulse rounded-xl bg-paper-dark" />
       ))}
     </div>
   );

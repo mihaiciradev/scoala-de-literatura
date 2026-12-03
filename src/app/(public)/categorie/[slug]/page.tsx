@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { DocumentGrid } from "@/components/document-card";
-import { EmptyState, buttonClass } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
 import {
   PAGE_SIZE,
   getCategoryBySlug,
@@ -79,68 +80,73 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <nav className="mb-4 text-base text-muted" aria-label="Unde vă aflați">
-        <Link href="/" className="hover:text-ink">
-          Acasă
-        </Link>
-        {category.parent ? (
-          <>
-            {" › "}
-            <Link href={`/categorie/${category.parent.slug}`} className="hover:text-ink">
-              {category.parent.name}
-            </Link>
-          </>
-        ) : null}
-        {" › "}
-        <span className="text-ink">{category.name}</span>
-      </nav>
-
-      <h1 className="font-serif text-4xl font-bold">{category.name}</h1>
-      {category.description ? <p className="mt-2 max-w-3xl text-xl text-ink-soft">{category.description}</p> : null}
-      <p className="mt-2 text-base text-muted">{countLabel(total, "text publicat", "texte publicate")}</p>
-
-      {category.children.length ? (
-        <div className="mt-6 flex flex-wrap gap-2">
-          <span className="self-center text-base font-semibold">Subcategorii:</span>
-          {category.children.map((c) => (
-            <Link
-              key={c.id}
-              href={`/categorie/${c.slug}`}
-              className="rounded-full border border-line bg-white px-4 py-2 text-base hover:border-accent"
-            >
-              {c.name}
-            </Link>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="mt-8">
-        {items.length ? (
-          <DocumentGrid docs={items} />
-        ) : (
-          <EmptyState>În această categorie nu a fost publicat încă niciun text.</EmptyState>
-        )}
-      </div>
-
-      {pages > 1 ? (
-        <nav className="mt-10 flex items-center justify-center gap-3" aria-label="Pagini">
-          {page > 1 ? (
-            <Link href={`/categorie/${slug}?pagina=${page - 1}`} className={buttonClass("secondary")}>
-              ← Pagina anterioară
-            </Link>
-          ) : null}
-          <span className="text-lg">
-            Pagina {page} din {pages}
-          </span>
-          {page < pages ? (
-            <Link href={`/categorie/${slug}?pagina=${page + 1}`} className={buttonClass("secondary")}>
-              Pagina următoare →
-            </Link>
-          ) : null}
+      <header className="mb-10 border-b border-line pb-8">
+        <nav className="mb-5 text-base text-muted" aria-label="Unde vă aflați">
+          <ol className="flex flex-wrap items-center gap-x-2">
+            <li>
+              <Link href="/" className="hover:text-ink hover:underline">
+                Acasă
+              </Link>
+            </li>
+            {category.parent ? (
+              <li className="flex items-center gap-2">
+                <span aria-hidden>›</span>
+                <Link href={`/categorie/${category.parent.slug}`} className="hover:text-ink hover:underline">
+                  {category.parent.name}
+                </Link>
+              </li>
+            ) : null}
+            <li className="flex items-center gap-2">
+              <span aria-hidden>›</span>
+              <span className="text-ink" aria-current="page">
+                {category.name}
+              </span>
+            </li>
+          </ol>
         </nav>
-      ) : null}
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Categorie</p>
+        <h1 className="mt-2 font-serif text-4xl font-bold sm:text-5xl">{category.name}</h1>
+        {category.description ? (
+          <p className="mt-3 max-w-3xl text-xl leading-relaxed text-ink-soft">{category.description}</p>
+        ) : null}
+        <p className="mt-3 text-lg text-muted">{countLabel(total, "text publicat", "texte publicate")}</p>
+
+        {category.children.length ? (
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-base font-semibold">Subcategorii:</span>
+            {category.children.map((c) => (
+              <Link
+                key={c.id}
+                href={`/categorie/${c.slug}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-base font-semibold transition-colors hover:border-accent hover:text-accent"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </header>
+
+      {items.length ? (
+        <DocumentGrid docs={items} />
+      ) : (
+        <EmptyState>
+          <p>În această categorie nu a fost publicat încă niciun text.</p>
+          <p className="mt-3">
+            <Link href="/texte" className="font-semibold text-accent underline underline-offset-4">
+              Vedeți toate textele revistei
+            </Link>
+          </p>
+        </EmptyState>
+      )}
+
+      <Pagination
+        page={page}
+        pages={pages}
+        href={(n) => (n > 1 ? `/categorie/${slug}?pagina=${n}` : `/categorie/${slug}`)}
+      />
     </div>
   );
 }

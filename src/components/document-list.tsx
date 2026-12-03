@@ -24,7 +24,7 @@ export function DocumentList({
         const lastNote = d.events[0];
         const noteMatches = showNote && lastNote && lastNote.toStatus === d.status;
         return (
-          <li key={d.id} className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
+          <li key={d.id} className="rounded-2xl border border-line bg-white p-4 shadow-sm transition-[border-color,box-shadow] hover:border-ink/20 hover:shadow-md sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -53,7 +53,7 @@ export function DocumentList({
               </ButtonLink>
             </div>
             {noteMatches ? (
-              <div className="mt-3 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-base text-red-950">
+              <div className="mt-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-base text-red-950">
                 <MessageSquareWarning className="mt-0.5 size-5 shrink-0" aria-hidden />
                 <p>
                   <strong>Mesaj de la {lastNote.user?.name ?? "redacție"}:</strong>{" "}

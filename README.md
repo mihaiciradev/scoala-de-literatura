@@ -63,3 +63,12 @@ Only two environments exist: local and production.
 - `npm run typecheck`, `npm run lint`
 - `npm run db:studio`: Prisma Studio
 - `npm run db:migrate`: create/apply a migration after changing `prisma/schema.prisma`
+
+## Fotografii folosite pe site
+
+Fotografiile din `src/assets/` sunt de pe Pixabay (licența Pixabay: utilizare gratuită, fără atribuire obligatorie):
+
+- `biblioteca.webp`: prima pagină, https://pixabay.com/photos/books-library-reading-education-2606859/
+- `pana-si-carte.webp`: secțiunea „Pentru autori”, https://pixabay.com/photos/calligraphy-story-ink-feather-7188024/
+- `carti-vechi.webp`: pagina „Intră în cont”, https://pixabay.com/photos/books-read-knowledge-literature-4305459/
+- `caiet-si-stilou.webp`: pagina „Creează cont”, https://pixabay.com/photos/notebook-notes-pen-writing-diary-1840276/

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { login, register } from "@/app/actions/auth";
 import { FormMessage } from "./form-message";
 import { SubmitButton } from "./submit-button";
-import { FieldHint, inputClass, labelClass } from "./ui";
+import { FieldHint, cn, inputClass, labelClass } from "./ui";
 
 function PasswordField({
   name,
@@ -19,29 +20,42 @@ function PasswordField({
   autoComplete: string;
 }) {
   const [visible, setVisible] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const checkCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCapsLock(e.getModifierState("CapsLock"));
   return (
     <div>
       <label htmlFor={name} className={labelClass}>
         {label}
       </label>
-      <div className="flex gap-2">
+      <div className="relative">
         <input
           id={name}
           name={name}
           type={visible ? "text" : "password"}
           required
           autoComplete={autoComplete}
-          className={inputClass}
+          onKeyUp={checkCaps}
+          onKeyDown={checkCaps}
+          onBlur={() => setCapsLock(false)}
+          className={cn(inputClass, "pr-32")}
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="shrink-0 rounded-lg border-2 border-ink/20 bg-white px-3 text-base font-semibold hover:bg-paper-dark"
+          className="absolute right-2 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center gap-1.5 rounded-md px-3 text-base font-semibold text-ink-soft hover:bg-paper-dark"
           aria-label={visible ? "Ascunde parola" : "Arată parola"}
+          aria-pressed={visible}
         >
+          {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
           {visible ? "Ascunde" : "Arată"}
         </button>
       </div>
+      {capsLock ? (
+        <p className="mt-1.5 flex items-center gap-2 text-base font-semibold text-amber-800" role="status">
+          <AlertTriangle className="size-5" aria-hidden />
+          Atenție: tasta Caps Lock este apăsată, literele se scriu MARI.
+        </p>
+      ) : null}
       {hint ? <FieldHint>{hint}</FieldHint> : null}
     </div>
   );
@@ -60,6 +74,7 @@ export function LoginForm() {
           id="email"
           name="email"
           type="text"
+          aria-describedby="email-hint"
           inputMode="email"
           autoCapitalize="none"
           autoCorrect="off"
@@ -68,6 +83,9 @@ export function LoginForm() {
           autoComplete="username"
           className={inputClass}
         />
+        <p id="email-hint" className="mt-1.5 text-base text-muted">
+          Cea cu care v-ați creat contul. Administratorul poate scrie și numele de utilizator.
+        </p>
       </div>
       <PasswordField name="password" label="Parola" autoComplete="current-password" />
       <SubmitButton size="lg" className="w-full" pendingText="Se verifică…">

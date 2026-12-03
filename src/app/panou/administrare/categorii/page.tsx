@@ -32,7 +32,7 @@ export default async function CategoriesPage() {
       <HelpBox>
         <ul>
           <li>
-            <strong>Categoriile principale</strong> apar în meniul site-ului (de exemplu: Poezie, Eseu, Recenzie).
+            <strong>Categoriile principale</strong> apar pe prima pagină a site-ului (de exemplu: Poezie, Eseu, Recenzie), dar numai cele care au cel puțin un text publicat. Scriitorii le văd pe toate când aleg categoria unui text nou.
           </li>
           <li>
             <strong>Subcategoriile</strong> stau în interiorul unei categorii principale (de exemplu: Poezie ›

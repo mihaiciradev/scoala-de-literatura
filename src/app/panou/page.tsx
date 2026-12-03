@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { FilePlus2 } from "lucide-react";
+import { ArrowRight, FileText, FolderTree, Users } from "lucide-react";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { EVENT_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, STATUS_LABELS, formatDateTime } from "@/lib/labels";
+import { EVENT_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, countLabel, formatDateTime } from "@/lib/labels";
 import { CorrectorQueues, TypesetterQueues, WriterQueues } from "@/components/queues";
-import { ButtonLink, Card, HelpBox, PageTitle, StatusBadge } from "@/components/ui";
+import { Card, HelpBox, PageTitle, SectionHeading, StatusBadge, cn } from "@/components/ui";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
 export default async function DashboardPage({ searchParams }: PageProps<"/panou">) {
@@ -15,6 +15,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/panou"
   return (
     <div>
       <PageTitle
+        eyebrow="Pagina de start"
         title={`Bună ziua, ${firstName}!`}
         subtitle={
           <>
@@ -45,106 +46,138 @@ export default async function DashboardPage({ searchParams }: PageProps<"/panou"
 
 function WriterDashboard({ user }: { user: CurrentUser }) {
   return (
-    <>
-      <HelpBox title="Ce puteți face ca Scriitor">
-        <ol>
-          <li>
-            Apăsați <strong>„Scrie un document nou”</strong>, alegeți titlul și categoria.
-          </li>
-          <li>
-            Scrieți textul. Puteți adăuga titluri, subtitluri și până la 3 imagini. Apăsați des{" "}
-            <strong>„Salvează modificările”</strong>.
-          </li>
-          <li>
-            Când ați terminat, apăsați <strong>„Trimite la corectură”</strong>. Un corector îl va citi și îl va trimite
-            mai departe sau înapoi la dumneavoastră, cu observații.
-          </li>
-        </ol>
-      </HelpBox>
-      <div className="mt-6">
-        <ButtonLink href="/panou/documente/nou" size="lg">
-          <FilePlus2 className="size-6" aria-hidden />
-          Scrie un document nou
-        </ButtonLink>
-      </div>
-      <WriterQueues user={user} />
-    </>
+    <WriterQueues
+      user={user}
+      intro={
+        <HelpBox title="Cum ajunge un text pe site">
+          <ol>
+            <li>
+              Apăsați <strong>„Scrie un document nou”</strong>, alegeți titlul și categoria.
+            </li>
+            <li>Scrieți textul. Puteți adăuga titluri, subtitluri și până la 3 imagini. Totul se salvează singur.</li>
+            <li>
+              Când ați terminat, apăsați <strong>„Trimite la corectură”</strong>. Un corector îl citește, apoi
+              tehnoredactorul îl publică. Dacă mai e ceva de schimbat, vi-l trimit înapoi cu un mesaj.
+            </li>
+          </ol>
+        </HelpBox>
+      }
+    />
   );
 }
 
 async function AdminDashboard() {
-  const [byStatus, users, events] = await Promise.all([
+  const [byStatus, users, events, waitingReview, waitingLayout] = await Promise.all([
     db.document.groupBy({ by: ["status"], _count: { _all: true } }),
     db.user.groupBy({ by: ["role"], _count: { _all: true } }),
     db.documentEvent.findMany({
       orderBy: { createdAt: "desc" },
-      take: 15,
+      take: 12,
       include: { user: { select: { name: true } }, document: { select: { id: true, title: true } } },
     }),
+    db.document.count({ where: { status: "IN_REVIEW", correctorId: null } }),
+    db.document.count({ where: { status: "IN_LAYOUT", typesetterId: null } }),
   ]);
   const statusCount = (s: DocumentStatus) => byStatus.find((b) => b.status === s)?._count._all ?? 0;
   const statuses: DocumentStatus[] = ["DRAFT", "IN_REVIEW", "RETURNED", "IN_LAYOUT", "PUBLISHED"];
 
+  const shortcuts = [
+    { href: "/panou/administrare/documente", icon: FileText, title: "Toate documentele", text: "Orice document, în orice etapă." },
+    { href: "/panou/administrare/utilizatori", icon: Users, title: "Utilizatori", text: "Roluri și parole noi." },
+    { href: "/panou/administrare/categorii", icon: FolderTree, title: "Categorii", text: "Adăugați sau redenumiți." },
+  ];
+
   return (
     <>
-      <HelpBox title="Ce puteți face ca Administrator">
-        <ul>
-          <li>
-            <strong>Toate documentele</strong>: vedeți orice document, în orice stare, și puteți face orice acțiune
-            asupra lui (corectare, publicare, ștergere).
-          </li>
-          <li>
-            <strong>Utilizatori</strong>: schimbați rolul unei persoane (de exemplu, din Scriitor în Corector) sau
-            setați o parolă nouă cuiva care și-a uitat parola.
-          </li>
-          <li>
-            <strong>Categorii</strong>: adăugați, redenumiți sau ștergeți categorii și subcategorii.
-          </li>
-        </ul>
-      </HelpBox>
+      {waitingReview || waitingLayout ? (
+        <div className="mb-8 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 text-lg text-amber-950">
+          <p className="font-bold">De urmărit</p>
+          <ul className="mt-1 list-disc space-y-1 pl-6">
+            {waitingReview ? (
+              <li>
+                <Link href="/panou/administrare/documente?stare=IN_REVIEW" className="underline underline-offset-4">
+                  {countLabel(waitingReview, "document așteaptă", "documente așteaptă")} un corector
+                </Link>
+                .
+              </li>
+            ) : null}
+            {waitingLayout ? (
+              <li>
+                <Link href="/panou/administrare/documente?stare=IN_LAYOUT" className="underline underline-offset-4">
+                  {countLabel(waitingLayout, "document așteaptă", "documente așteaptă")} un tehnoredactor
+                </Link>
+                .
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
 
-      <h2 className="mb-3 mt-8 font-serif text-2xl font-bold">Documente pe platformă</h2>
-      <p className="mb-3 text-ink-soft">Apăsați pe o căsuță ca să vedeți documentele respective.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {shortcuts.map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="group flex items-start gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <s.icon className="size-6" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1 text-lg font-bold group-hover:text-accent">
+                {s.title}
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </span>
+              <span className="text-base text-muted">{s.text}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      <SectionHeading hint="Apăsați pe o căsuță ca să vedeți documentele respective.">Documente pe platformă</SectionHeading>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {statuses.map((s) => (
           <Link
             key={s}
             href={`/panou/administrare/documente?stare=${s}`}
-            className="rounded-xl border border-line bg-white p-4 hover:border-accent"
+            className="rounded-2xl border border-line bg-white p-5 shadow-sm transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md"
           >
             <StatusBadge status={s} />
-            <span className="mt-3 block text-4xl font-bold">{statusCount(s)}</span>
-            <span className="text-base text-muted">{STATUS_LABELS[s].toLowerCase()}</span>
+            <span className={cn("mt-3 block font-serif text-4xl font-bold", !statusCount(s) && "text-muted/60")}>
+              {statusCount(s)}
+            </span>
           </Link>
         ))}
       </div>
 
-      <h2 className="mb-3 mt-8 font-serif text-2xl font-bold">Utilizatori</h2>
+      <SectionHeading hint="Apăsați pe un rol ca să vedeți persoanele.">Utilizatori</SectionHeading>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(["WRITER", "CORRECTOR", "TYPESETTER", "ADMIN"] as const).map((r) => (
           <Link
             key={r}
             href={`/panou/administrare/utilizatori?rol=${r}`}
-            className="rounded-xl border border-line bg-white p-4 hover:border-accent"
+            className="rounded-2xl border border-line bg-white p-5 shadow-sm transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md"
           >
-            <span className="block text-4xl font-bold">{users.find((u) => u.role === r)?._count._all ?? 0}</span>
-            <span className="text-base text-muted">{ROLE_LABELS[r]}</span>
+            <span className="block font-serif text-4xl font-bold">{users.find((u) => u.role === r)?._count._all ?? 0}</span>
+            <span className="text-lg text-muted">{ROLE_LABELS[r]}</span>
           </Link>
         ))}
       </div>
 
-      <h2 className="mb-3 mt-8 font-serif text-2xl font-bold">Ce s-a întâmplat recent</h2>
+      <SectionHeading hint="Ultimele acțiuni făcute de oricine din redacție.">Ce s-a întâmplat recent</SectionHeading>
       <Card className="p-0">
         {events.length ? (
           <ul className="divide-y divide-line">
             {events.map((e) => (
-              <li key={e.id} className="px-5 py-3 text-base">
-                <span className="text-muted">{formatDateTime(e.createdAt)}: </span>
-                <strong>{e.user?.name ?? "Cineva"}</strong> {EVENT_LABELS[e.action] ?? e.action}{" "}
-                <Link href={`/panou/documente/${e.document.id}`} className="font-semibold text-accent underline">
-                  „{e.document.title}”
-                </Link>
-                {e.note ? <span className="block italic text-ink-soft">Mesaj: {e.note}</span> : null}
+              <li key={e.id} className="flex flex-col gap-0.5 px-5 py-4 text-base sm:flex-row sm:gap-4">
+                <span className="shrink-0 text-muted sm:w-52">{formatDateTime(e.createdAt)}</span>
+                <span>
+                  <strong>{e.user?.name ?? "Cineva"}</strong> {EVENT_LABELS[e.action] ?? e.action}{" "}
+                  <Link href={`/panou/documente/${e.document.id}`} className="font-semibold text-accent underline-offset-4 hover:underline">
+                    „{e.document.title}”
+                  </Link>
+                  {e.note ? <span className="mt-1 block italic text-ink-soft">Mesaj: {e.note}</span> : null}
+                </span>
               </li>
             ))}
           </ul>

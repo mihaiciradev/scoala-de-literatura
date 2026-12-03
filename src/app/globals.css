@@ -76,12 +76,47 @@ p {
 .prose-literary {
   font-family: var(--font-literary), Georgia, serif;
   font-size: 1.2rem;
-  line-height: 1.8;
+  line-height: 1.85;
   color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+@media (min-width: 640px) {
+  .prose-literary {
+    font-size: 1.28rem;
+  }
 }
 .prose-literary p {
-  margin: 0 0 1.1em;
+  margin: 0 0 1.2em;
   white-space: pre-line;
+}
+.prose-literary > :first-child {
+  margin-top: 0;
+}
+
+/* Literă inițială mare la începutul textelor în proză */
+.prose-literary.has-dropcap > p:first-child::first-letter {
+  float: left;
+  font-size: 4.4em;
+  line-height: 0.82;
+  font-weight: 700;
+  margin: 0.08em 0.1em 0 0;
+  color: var(--color-accent);
+}
+
+/* Poezia: versurile își păstrează rândurile, strofele au aer între ele */
+.prose-literary.is-poetry p {
+  margin-bottom: 1.6em;
+  line-height: 1.75;
+}
+
+@media print {
+  html,
+  body {
+    background: white !important;
+  }
+  .prose-literary {
+    font-size: 12pt;
+  }
 }
 .prose-literary h2 {
   font-size: 1.7rem;

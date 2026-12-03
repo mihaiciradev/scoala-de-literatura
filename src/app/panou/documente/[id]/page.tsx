@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MessageSquareWarning } from "lucide-react";
+import { ArrowLeft, Check, MessageSquareWarning, PartyPopper } from "lucide-react";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getCategoryOptions } from "@/lib/queries";
 import { parseBlocks } from "@/lib/content";
 import { allowedActions, canEdit, canView } from "@/lib/permissions";
-import { EVENT_LABELS, STATUS_EXPLANATIONS, formatDateTime } from "@/lib/labels";
+import { EVENT_LABELS, formatDateTime } from "@/lib/labels";
 import { DocumentWorkspace } from "@/components/editor/document-workspace";
-import { Card, HelpBox, StatusBadge, cn } from "@/components/ui";
+import { Avatar, HelpBox, StatusBadge, cn } from "@/components/ui";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
 async function loadDocument(id: string) {
@@ -55,50 +55,58 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
   return (
     <div>
-      <Link href={backHref(user)} className="mb-4 inline-flex items-center gap-2 text-lg font-semibold text-accent hover:underline">
+      <Link
+        href={backHref(user)}
+        className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-lg font-semibold text-accent hover:underline"
+      >
         <ArrowLeft className="size-5" aria-hidden />
         Înapoi la listă
       </Link>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge status={doc.status} className="text-base" />
-        <span className="text-base text-muted">
-          Autor: <strong className="text-ink">{doc.author.name}</strong>
-          {doc.category ? <> · Categoria: {doc.category.name}</> : null}
-        </span>
-      </div>
-
-      <Stepper status={doc.status} />
+      <header className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <StatusBadge status={doc.status} className="text-base" />
+          {doc.category ? <span className="text-base text-muted">{doc.category.name}</span> : null}
+        </div>
+        <h1 className="font-serif text-3xl font-bold leading-tight text-balance sm:text-4xl">{doc.title}</h1>
+        <p className="mt-2 text-lg text-muted">
+          de <strong className="text-ink">{doc.author.name}</strong>
+          {doc.corrector ? <> · corector: {doc.corrector.name}</> : null}
+          {doc.typesetter ? <> · tehnoredactor: {doc.typesetter.name}</> : null}
+        </p>
+      </header>
 
       {sp.nou ? (
-        <p className="mb-4 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 text-lg text-emerald-900">
-          Documentul a fost creat. Acum puteți scrie textul mai jos. Nu uitați să apăsați{" "}
-          <strong>„Salvează modificările”</strong>.
+        <p className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 text-lg text-emerald-950">
+          <PartyPopper className="mt-0.5 size-6 shrink-0" aria-hidden />
+          <span>
+            Documentul a fost creat. Acum scrieți textul mai jos. <strong>Se salvează singur</strong>, pe măsură ce
+            scrieți.
+          </span>
         </p>
       ) : null}
 
       {showNote ? (
         <div
           className={cn(
-            "mb-4 flex gap-3 rounded-xl border-2 p-4 text-lg",
+            "mb-6 flex gap-4 rounded-2xl border-2 p-5 text-lg",
             doc.status === "RETURNED" || lastNote.action === "return_to_review"
               ? "border-red-300 bg-red-50 text-red-950"
               : "border-amber-300 bg-amber-50 text-amber-950",
           )}
         >
-          <MessageSquareWarning className="mt-1 size-6 shrink-0" aria-hidden />
+          <MessageSquareWarning className="mt-1 size-7 shrink-0" aria-hidden />
           <div>
             <p className="font-bold">
-              Mesaj de la {lastNote.user?.name ?? "redacție"} ({formatDateTime(lastNote.createdAt)}):
+              Mesaj de la {lastNote.user?.name ?? "redacție"}{" "}
+              <span className="font-normal opacity-80">({formatDateTime(lastNote.createdAt)})</span>
             </p>
-            <p className="mt-1 whitespace-pre-line">{lastNote.note}</p>
+            <p className="mt-1 whitespace-pre-line font-serif text-xl">{lastNote.note}</p>
           </div>
         </div>
       ) : null}
 
-      <HelpBox title="Situația acestui document" className="mb-6">
-        <p>{situationText(user, doc, editable)}</p>
-      </HelpBox>
+      <Progress status={doc.status} situation={situationText(user, doc, editable)} />
 
       <DocumentWorkspace
         key={`${doc.status}-${doc.correctorId}-${doc.typesetterId}`}
@@ -117,20 +125,34 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         noActionsText="În acest moment nu aveți nicio acțiune de făcut pentru acest document. Îl puteți doar citi."
       />
 
-      <section className="mt-10">
-        <h2 className="mb-3 font-serif text-2xl font-bold">Istoricul documentului</h2>
-        <p className="mb-3 text-ink-soft">Aici vedeți tot drumul documentului: cine ce a făcut și când.</p>
-        <Card className="p-0">
-          <ul className="divide-y divide-line">
-            {doc.events.map((e) => (
-              <li key={e.id} className="px-5 py-3 text-base">
-                <span className="text-muted">{formatDateTime(e.createdAt)}: </span>
+      <section className="mt-14" aria-labelledby="istoric-titlu">
+        <h2 id="istoric-titlu" className="font-serif text-2xl font-bold">
+          Istoricul documentului
+        </h2>
+        <p className="mb-5 mt-1 text-ink-soft">Tot drumul documentului: cine ce a făcut și când, de la cel mai nou.</p>
+        <ol className="relative space-y-5 border-l-2 border-line pl-7">
+          {doc.events.map((e, i) => (
+            <li key={e.id} className="relative">
+              <span
+                className={cn(
+                  "absolute -left-[2.3rem] top-1.5 size-4 rounded-full border-4 border-paper",
+                  i === 0 ? "bg-accent" : "bg-ink/25",
+                )}
+                aria-hidden
+              />
+              <p className="text-base text-muted">{formatDateTime(e.createdAt)}</p>
+              <p className="text-lg">
                 <strong>{e.user?.name ?? "Cineva"}</strong> {EVENT_LABELS[e.action] ?? e.action}
-                {e.note ? <span className="mt-1 block whitespace-pre-line italic text-ink-soft">„{e.note}”</span> : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
+              </p>
+              {e.note ? (
+                <p className="mt-2 flex gap-3 rounded-xl bg-white p-3 text-base text-ink-soft shadow-sm">
+                  <Avatar name={e.user?.name ?? "?"} className="size-8 text-sm" />
+                  <span className="whitespace-pre-line italic">„{e.note}”</span>
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );
@@ -143,37 +165,59 @@ function backHref(user: CurrentUser) {
   return "/panou/documente";
 }
 
-const STEPS: { label: string; statuses: DocumentStatus[] }[] = [
-  { label: "Scriere", statuses: ["DRAFT", "RETURNED"] },
-  { label: "Corectură", statuses: ["IN_REVIEW"] },
-  { label: "Tehnoredactare", statuses: ["IN_LAYOUT"] },
-  { label: "Publicat", statuses: ["PUBLISHED"] },
+const STEPS: { label: string; who: string; statuses: DocumentStatus[] }[] = [
+  { label: "Scriere", who: "autorul", statuses: ["DRAFT", "RETURNED"] },
+  { label: "Corectură", who: "corectorul", statuses: ["IN_REVIEW"] },
+  { label: "Tehno­redactare", who: "tehnoredactorul", statuses: ["IN_LAYOUT"] },
+  { label: "Publicat", who: "pe site", statuses: ["PUBLISHED"] },
 ];
 
-function Stepper({ status }: { status: DocumentStatus }) {
+/** Drumul documentului în 4 pași, cu explicația pentru utilizatorul curent dedesubt. */
+function Progress({ status, situation }: { status: DocumentStatus; situation: string }) {
   const current = STEPS.findIndex((s) => s.statuses.includes(status));
+  const done = status === "PUBLISHED";
   return (
-    <div className="mb-6">
-      <ol className="grid grid-cols-4 gap-2" aria-label="Drumul documentului">
-        {STEPS.map((s, i) => (
-          <li key={s.label} className="flex flex-col items-center text-center">
-            <span
-              className={cn(
-                "flex size-10 items-center justify-center rounded-full border-2 text-lg font-bold",
-                i < current && "border-emerald-600 bg-emerald-600 text-white",
-                i === current && "border-accent bg-accent text-white",
-                i > current && "border-line bg-white text-muted",
-              )}
-              aria-current={i === current ? "step" : undefined}
-            >
-              {i < current ? <Check className="size-5" aria-hidden /> : i + 1}
-            </span>
-            <span className={cn("mt-1 text-base", i === current ? "font-bold" : "text-muted")}>{s.label}</span>
-          </li>
-        ))}
+    <section className="mb-8 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6" aria-labelledby="drum-titlu">
+      <h2 id="drum-titlu" className="sr-only">
+        Unde se află documentul
+      </h2>
+      <ol className="grid grid-cols-4">
+        {STEPS.map((s, i) => {
+          const passed = i < current || (done && i === current);
+          const active = i === current && !done;
+          return (
+            <li key={s.label} className="relative flex min-w-0 flex-col items-center px-0.5 text-center">
+              {i > 0 ? (
+                <span
+                  className={cn(
+                    "absolute right-1/2 top-5 h-1 w-full -translate-y-1/2",
+                    i <= current ? "bg-emerald-500" : "bg-line",
+                  )}
+                  aria-hidden
+                />
+              ) : null}
+              <span
+                className={cn(
+                  "relative z-10 flex size-10 items-center justify-center rounded-full border-2 text-lg font-bold",
+                  passed && "border-emerald-600 bg-emerald-600 text-white",
+                  active && "border-accent bg-accent text-white ring-4 ring-accent/15",
+                  !passed && !active && "border-line bg-white text-muted",
+                )}
+                aria-current={i === current ? "step" : undefined}
+              >
+                {passed ? <Check className="size-5" aria-hidden /> : i + 1}
+              </span>
+              <span className={cn("mt-2 text-sm leading-tight sm:text-base", active ? "font-bold" : "text-muted")}>{s.label}</span>
+              <span className="hidden text-sm text-muted sm:block">{s.who}</span>
+            </li>
+          );
+        })}
       </ol>
-      <p className="mt-2 text-center text-base text-ink-soft">{STATUS_EXPLANATIONS[status]}</p>
-    </div>
+      <div className="mt-5 rounded-xl bg-paper p-4">
+        <p className="text-sm font-bold uppercase tracking-[0.14em] text-muted">Ce înseamnă pentru dumneavoastră</p>
+        <p className="mt-1 text-lg">{situation}</p>
+      </div>
+    </section>
   );
 }
 
@@ -190,9 +234,9 @@ function situationText(user: CurrentUser, doc: LoadedDoc, editable: boolean): st
   if (isAuthor) {
     switch (s) {
       case "DRAFT":
-        return "Acesta este documentul dumneavoastră, în lucru. Îl puteți modifica oricât. Salvați des. Când ați terminat, apăsați „Trimite la corectură” (în dreapta sau mai jos).";
+        return "Acesta este documentul dumneavoastră, în lucru. Îl puteți modifica oricât; tot ce scrieți se salvează singur. Când ați terminat, apăsați „Trimite la corectură”.";
       case "RETURNED":
-        return "Corectorul v-a trimis documentul înapoi. Citiți mesajul din chenarul roșu, modificați textul, salvați, apoi apăsați din nou „Trimite la corectură”.";
+        return "Corectorul v-a trimis documentul înapoi. Citiți mesajul din chenarul roșu, modificați textul (se salvează singur), apoi apăsați din nou „Trimite la corectură”.";
       case "IN_REVIEW":
         return doc.correctorId
           ? `Documentul este corectat acum de ${doc.corrector?.name}. Nu îl puteți modifica. Veți fi anunțat aici dacă vă este returnat.`
@@ -208,7 +252,7 @@ function situationText(user: CurrentUser, doc: LoadedDoc, editable: boolean): st
     if (s === "IN_REVIEW" && !doc.correctorId)
       return "Acest document așteaptă un corector. Apăsați „Preiau documentul pentru corectură” ca să îl puteți corecta.";
     if (s === "IN_REVIEW" && doc.correctorId === user.id)
-      return "Ați preluat acest document. Corectați textul direct în pagină și salvați. La final, trimiteți-l la tehnoredactare sau înapoi autorului.";
+      return "Ați preluat acest document. Corectați textul direct în pagină (se salvează singur). La final, trimiteți-l la tehnoredactare sau înapoi autorului.";
     if (s === "IN_REVIEW") return `Acest document este corectat de ${doc.corrector?.name}. Îl puteți doar citi.`;
     return "Ați corectat deja acest document; acum se află în altă etapă. Îl puteți doar citi.";
   }
@@ -217,7 +261,7 @@ function situationText(user: CurrentUser, doc: LoadedDoc, editable: boolean): st
     if (s === "IN_LAYOUT" && !doc.typesetterId)
       return "Acest document a fost corectat și așteaptă un tehnoredactor. Apăsați „Preiau documentul pentru tehnoredactare” ca să îl puteți pregăti.";
     if (s === "IN_LAYOUT" && doc.typesetterId === user.id)
-      return "Ați preluat acest document. Verificați titlul, descrierea, categoria și imaginile, salvați, apoi apăsați „Publică pe site”.";
+      return "Ați preluat acest document. Verificați titlul, descrierea, categoria și imaginile, apoi apăsați „Publică pe site”.";
     if (s === "IN_LAYOUT") return `Acest document este pregătit de ${doc.typesetter?.name}. Îl puteți doar citi.`;
     if (s === "PUBLISHED")
       return "Documentul este publicat. Dacă trebuie corectat ceva, apăsați „Retrage de pe site”, faceți modificările și publicați-l din nou.";

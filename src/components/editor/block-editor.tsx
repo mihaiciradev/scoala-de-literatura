@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Heading1, Heading2, Pilcrow, Trash2 } from "lucide-react";
 import { BLOCK_LABELS, type Block, type BlockType } from "@/lib/content";
 import { cn } from "../ui";
@@ -9,10 +9,12 @@ function AutoTextarea({
   value,
   onChange,
   className,
+  textareaRef,
   ...rest
 }: Omit<React.ComponentProps<"textarea">, "onChange" | "value"> & {
   value: string;
   onChange: (v: string) => void;
+  textareaRef?: (el: HTMLTextAreaElement | null) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -23,7 +25,10 @@ function AutoTextarea({
   }, [value]);
   return (
     <textarea
-      ref={ref}
+      ref={(el) => {
+        ref.current = el;
+        textareaRef?.(el);
+      }}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={1}
@@ -40,62 +45,133 @@ const TYPE_STYLE: Record<BlockType, string> = {
 };
 
 const PLACEHOLDER: Record<BlockType, string> = {
-  paragraph: "Scrieți aici textul… (apăsați Enter pentru rând nou)",
+  paragraph: "Scrieți aici textul… (Enter face un rând nou)",
   title: "Scrieți titlul secțiunii…",
   subtitle: "Scrieți subtitlul…",
 };
 
-const ADD_BUTTONS: { type: BlockType; label: string; icon: typeof Pilcrow }[] = [
-  { type: "paragraph", label: "Adaugă text normal", icon: Pilcrow },
-  { type: "title", label: "Adaugă un titlu", icon: Heading1 },
-  { type: "subtitle", label: "Adaugă un subtitlu", icon: Heading2 },
-];
+const TYPE_ICON: Record<BlockType, typeof Pilcrow> = { paragraph: Pilcrow, title: Heading1, subtitle: Heading2 };
+const TYPES: BlockType[] = ["paragraph", "title", "subtitle"];
 
+
+/**
+ * Editorul de text, pe bucăți. Fiecare bucată este „Text normal”, „Titlu” sau „Subtitlu”.
+ * Un text lipit din Word care are rânduri goale între paragrafe este împărțit automat în bucăți.
+ */
 export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (b: Block[]) => void }) {
+  // Identificatori stabili pentru bucăți (ca mutarea sau ștergerea să nu încurce cursorul).
+  const [ids, setIds] = useState(() => blocks.map((_, i) => `b${i}`));
+  const counter = useRef(blocks.length);
+  const newId = () => `b${counter.current++}`;
+  const refs = useRef(new Map<string, HTMLTextAreaElement>());
+  // Bucata nouă primește cursorul imediat după ce apare pe ecran.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusNext.current;
+    if (!id) return;
+    focusNext.current = null;
+    const el = refs.current.get(id);
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  });
+  const setFocusId = (id: string) => {
+    focusNext.current = id;
+  };
+
+  const commit = (nextBlocks: Block[], nextIds: string[]) => {
+    setIds(nextIds);
+    onChange(nextBlocks);
+  };
+
   const update = (i: number, patch: Partial<Block>) =>
     onChange(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= blocks.length) return;
-    const next = [...blocks];
-    [next[i], next[j]] = [next[j], next[i]];
-    onChange(next);
+    const nb = [...blocks];
+    const ni = [...ids];
+    [nb[i], nb[j]] = [nb[j], nb[i]];
+    [ni[i], ni[j]] = [ni[j], ni[i]];
+    commit(nb, ni);
   };
+
   const remove = (i: number) => {
-    const b = blocks[i];
-    if (b.text.trim() && !window.confirm("Sigur doriți să ștergeți această bucată de text?")) return;
-    onChange(blocks.filter((_, j) => j !== i));
+    if (blocks[i].text.trim() && !window.confirm("Sigur doriți să ștergeți această bucată de text?")) return;
+    commit(
+      blocks.filter((_, j) => j !== i),
+      ids.filter((_, j) => j !== i),
+    );
   };
-  const add = (type: BlockType) => onChange([...blocks, { type, text: "" }]);
+
+  const add = (type: BlockType) => {
+    const id = newId();
+    commit([...blocks, { type, text: "" }], [...ids, id]);
+    setFocusId(id);
+  };
+
+  /** Lipire din Word sau din alt document: paragrafele despărțite de un rând gol devin bucăți separate. */
+  const onPaste = (i: number, e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+    const parts = pasted
+      .split(/\n[ \t]*\n+/)
+      .map((p) => p.replace(/^\n+|\n+$/g, ""))
+      .filter((p) => p.trim());
+    const el = e.currentTarget;
+    const before = blocks[i].text.slice(0, el.selectionStart);
+    const after = blocks[i].text.slice(el.selectionEnd);
+    // Dacă textul lipit începe cu un rând gol după un text existent, primul paragraf lipit e și el separat.
+    if (/^[ \t]*\n[ \t]*\n/.test(pasted) && before.trim()) parts.unshift("");
+    if (parts.length < 2) return;
+    e.preventDefault();
+    const first = { ...blocks[i], text: parts[0] ? before + parts[0] : before.replace(/\s+$/, "") };
+    const middle = parts.slice(1, -1).map((text) => ({ type: "paragraph" as const, text }));
+    const last = { type: "paragraph" as const, text: parts[parts.length - 1] + after };
+    const newIds = [...middle, last].map(newId);
+    commit(
+      [...blocks.slice(0, i), first, ...middle, last, ...blocks.slice(i + 1)],
+      [...ids.slice(0, i), ids[i], ...newIds, ...ids.slice(i + 1)],
+    );
+    setFocusId(newIds[newIds.length - 1]);
+  };
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       {blocks.length === 0 ? (
-        <p className="rounded-lg border-2 border-dashed border-line p-6 text-center text-muted">
-          Documentul nu are încă text. Folosiți butoanele de mai jos ca să adăugați.
+        <p className="rounded-2xl border-2 border-dashed border-line p-8 text-center text-lg text-muted">
+          Documentul nu are încă text. Apăsați „Adaugă text normal” de mai jos ca să începeți.
         </p>
       ) : null}
       {blocks.map((b, i) => (
         <div
-          key={i}
-          className="group rounded-xl border-2 border-line bg-white p-4 focus-within:border-accent"
+          key={ids[i] ?? `extra-${i}`}
+          className="rounded-2xl border-2 border-line bg-white px-4 pb-4 pt-3 transition-colors focus-within:border-accent/60 focus-within:shadow-sm"
         >
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-base">
-              <span className="font-semibold text-muted">Tip:</span>
-              <select
-                value={b.type}
-                onChange={(e) => update(i, { type: e.target.value as BlockType })}
-                className="rounded-md border-2 border-ink/20 bg-white px-2 py-1 text-base font-semibold"
-                aria-label="Tipul acestei bucăți de text"
-              >
-                {(Object.keys(BLOCK_LABELS) as BlockType[]).map((t) => (
-                  <option key={t} value={t}>
+            <div role="radiogroup" aria-label="Tipul acestei bucăți" className="inline-flex rounded-lg bg-paper p-1">
+              {TYPES.map((t) => {
+                const Icon = TYPE_ICON[t];
+                const active = b.type === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => update(i, { type: t })}
+                    className={cn(
+                      "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition-colors @sm:px-3 @sm:text-base",
+                      active ? "bg-white text-ink shadow-sm ring-1 ring-ink/10" : "text-muted hover:text-ink",
+                    )}
+                  >
+                    <Icon className="hidden size-4 @sm:block" aria-hidden />
                     {BLOCK_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  </button>
+                );
+              })}
+            </div>
             <div className="flex gap-1">
               <IconBtn label="Mută mai sus" onClick={() => move(i, -1)} disabled={i === 0}>
                 <ArrowUp className="size-5" />
@@ -111,24 +187,32 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (
           <AutoTextarea
             value={b.text}
             onChange={(text) => update(i, { text })}
+            onPaste={(e) => onPaste(i, e)}
             placeholder={PLACEHOLDER[b.type]}
             className={TYPE_STYLE[b.type]}
-            aria-label={BLOCK_LABELS[b.type]}
+            aria-label={`${BLOCK_LABELS[b.type]}, bucata ${i + 1}`}
+            textareaRef={(el) => {
+              if (el) refs.current.set(ids[i], el);
+              else refs.current.delete(ids[i]);
+            }}
           />
         </div>
       ))}
       <div className="flex flex-wrap gap-2 pt-1">
-        {ADD_BUTTONS.map(({ type, label, icon: Icon }) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => add(type)}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg border-2 border-dashed border-ink/30 bg-white px-4 text-base font-semibold hover:border-accent hover:text-accent"
-          >
-            <Icon className="size-5" aria-hidden />
-            {label}
-          </button>
-        ))}
+        {TYPES.map((type) => {
+          const Icon = TYPE_ICON[type];
+          return (
+            <button
+              key={type}
+              type="button"
+              onClick={() => add(type)}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-dashed border-ink/25 bg-white px-4 text-base font-semibold transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-dark"
+            >
+              <Icon className="size-5" aria-hidden />
+              Adaugă {type === "paragraph" ? "text normal" : type === "title" ? "un titlu" : "un subtitlu"}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -146,13 +230,13 @@ function IconBtn({
       title={label}
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border-2 px-2.5 py-1.5 text-sm font-semibold disabled:opacity-30",
-        danger ? "border-red-200 text-red-800 hover:bg-red-50" : "border-ink/15 hover:bg-paper-dark",
+        "inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 text-sm font-semibold transition-colors disabled:opacity-30",
+        danger ? "text-red-800 hover:bg-red-50" : "text-ink-soft hover:bg-paper-dark",
       )}
       {...props}
     >
       {children}
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden @2xl:inline">{label}</span>
     </button>
   );
 }

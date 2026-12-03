@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, PencilLine, Save, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudUpload, ExternalLink, Eye, PencilLine, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { runWorkflowAction, saveDocument } from "@/app/actions/documents";
 import { wordCount, type Block } from "@/lib/content";
@@ -24,6 +24,11 @@ export type WorkspaceDoc = {
   publicUrl: string | null;
 };
 
+/** Cât așteptăm după ultima apăsare de tastă înainte de salvarea automată. */
+const AUTOSAVE_MS = 2000;
+
+const timeFmt = new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" });
+
 export function DocumentWorkspace({
   doc,
   categories,
@@ -43,33 +48,60 @@ export function DocumentWorkspace({
   const [categoryId, setCategoryId] = useState(doc.categoryId);
   const [blocks, setBlocks] = useState<Block[]>(doc.blocks);
   const [images, setImages] = useState<EditorImage[]>(doc.images);
-  const [dirty, setDirty] = useState(false);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
-  const [saving, startSaving] = useTransition();
+
+  // Fiecare modificare primește un număr; salvarea ține minte ultimul număr salvat.
+  const versionRef = useRef(0);
+  const [version, setVersion] = useState(0);
+  const [savedVersion, setSavedVersion] = useState(0);
+  const [failedVersion, setFailedVersion] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [saving, setSaving] = useState(false);
+  const dirty = version !== savedVersion;
 
   const mark =
     <T,>(setter: (v: T) => void) =>
     (v: T) => {
       setter(v);
-      setDirty(true);
+      versionRef.current += 1;
+      setVersion(versionRef.current);
     };
 
-  const save = useCallback(async (): Promise<boolean> => {
-    const res = await saveDocument(doc.id, { title, excerpt, categoryId, blocks });
-    if (!res.ok) {
-      toast.error(res.error);
-      return false;
-    }
-    setDirty(false);
-    setSavedAt(new Date());
-    return true;
-  }, [doc.id, title, excerpt, categoryId, blocks]);
+  const save = useCallback(
+    async (silent: boolean): Promise<boolean> => {
+      const v = versionRef.current;
+      setSaving(true);
+      const res = await saveDocument(doc.id, { title, excerpt, categoryId, blocks }).catch(() => ({
+        ok: false as const,
+        error: "Nu s-a putut salva. Verificați conexiunea la internet.",
+      }));
+      setSaving(false);
+      if (!res.ok) {
+        setSaveError(res.error);
+        setFailedVersion(v);
+        if (!silent) toast.error(res.error);
+        return false;
+      }
+      setSaveError(null);
+      setFailedVersion(null);
+      setSavedVersion(v);
+      setSavedAt(new Date());
+      return true;
+    },
+    [doc.id, title, excerpt, categoryId, blocks],
+  );
 
-  const onSaveClick = () =>
-    startSaving(async () => {
-      if (await save()) toast.success("Modificările au fost salvate.");
-    });
+  const onSaveClick = useCallback(async () => {
+    if (await save(false)) toast.success("Modificările au fost salvate.");
+  }, [save]);
+
+  // Salvare automată, la scurt timp după ce utilizatorul se oprește din scris.
+  useEffect(() => {
+    if (!editable || !dirty || saving || failedVersion === version || !title.trim()) return;
+    const t = setTimeout(() => void save(true), AUTOSAVE_MS);
+    return () => clearTimeout(t);
+  }, [editable, dirty, saving, failedVersion, version, title, save]);
 
   // Avertizare la părăsirea paginii cu modificări nesalvate + Ctrl+S
   useEffect(() => {
@@ -79,7 +111,7 @@ export function DocumentWorkspace({
     const keydown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && editable) {
         e.preventDefault();
-        onSaveClick();
+        void onSaveClick();
       }
     };
     window.addEventListener("beforeunload", beforeUnload);
@@ -88,12 +120,24 @@ export function DocumentWorkspace({
       window.removeEventListener("beforeunload", beforeUnload);
       window.removeEventListener("keydown", keydown);
     };
-  });
+  }, [dirty, editable, onSaveClick]);
+
+  const saveState: SaveState = saving
+    ? { kind: "saving" }
+    : saveError && dirty
+      ? { kind: "error", message: saveError }
+      : dirty
+        ? { kind: "dirty" }
+        : savedAt
+          ? { kind: "saved", at: savedAt }
+          : { kind: "idle" };
+
+  const words = wordCount(blocks);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
-        <div className="flex gap-2" role="tablist">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
           <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
             <PencilLine className="size-5" aria-hidden />
             {editable ? "Scriu și modific" : "Citesc textul"}
@@ -105,88 +149,109 @@ export function DocumentWorkspace({
         </div>
 
         {tab === "preview" ? (
-          <article className="rounded-xl border border-line bg-white p-6 sm:p-10">
-            <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
-            {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
-            {images[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={images[0].url} alt={images[0].caption || title} className="my-8 w-full rounded-xl" />
-            ) : (
-              <div className="h-6" />
-            )}
-            <DocumentContent blocks={blocks} />
+          <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12">
+            <p className="mb-6 rounded-lg bg-paper px-4 py-2 text-center text-base text-muted">
+              Așa vor vedea cititorii textul. Ca să modificați, apăsați „{editable ? "Scriu și modific" : "Citesc textul"}”.
+            </p>
+            <div className="mx-auto max-w-[42rem]">
+              <h1 className="text-center font-serif text-4xl font-bold leading-tight text-balance">{title}</h1>
+              {excerpt ? (
+                <p className="mt-4 text-center font-serif text-xl italic text-ink-soft text-pretty">{excerpt}</p>
+              ) : null}
+              {images[0] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={images[0].url} alt={images[0].caption || title} className="my-8 w-full rounded-2xl" />
+              ) : (
+                <div className="h-8" />
+              )}
+              <DocumentContent blocks={blocks} className={words > 120 ? "has-dropcap" : undefined} />
+            </div>
           </article>
         ) : editable ? (
           <>
-            <section className="space-y-5 rounded-xl border border-line bg-white p-5">
+            <section className="space-y-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div>
                 <label htmlFor="doc-title" className={labelClass}>
-                  Titlul documentului
+                  Titlul
                 </label>
                 <input
                   id="doc-title"
                   value={title}
                   onChange={(e) => mark(setTitle)(e.target.value)}
                   maxLength={300}
-                  className={cn(inputClass, "font-serif text-2xl font-bold")}
+                  className={cn(inputClass, "font-serif text-2xl font-bold", !title.trim() && "border-red-300")}
                 />
-                <CharCount value={title.trim().length} ideal={[15, 65]} />
+                {!title.trim() ? (
+                  <p className="mt-1.5 text-base font-semibold text-red-800">
+                    Scrieți un titlu. Fără titlu, documentul nu poate fi salvat.
+                  </p>
+                ) : (
+                  <CharCount value={title.trim().length} ideal={[15, 65]} />
+                )}
               </div>
-              <div>
-                <label htmlFor="doc-category" className={labelClass}>
-                  Categoria
-                </label>
-                <select
-                  id="doc-category"
-                  value={categoryId ?? ""}
-                  onChange={(e) => mark(setCategoryId)(e.target.value || null)}
-                  className={inputClass}
-                >
-                  <option value="">Alegeți o categorie</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div>
+                  <label htmlFor="doc-category" className={labelClass}>
+                    Categoria
+                  </label>
+                  <select
+                    id="doc-category"
+                    value={categoryId ?? ""}
+                    onChange={(e) => mark(setCategoryId)(e.target.value || null)}
+                    className={inputClass}
+                  >
+                    <option value="">Alegeți o categorie</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldHint>Arată cititorilor ce fel de text este.</FieldHint>
+                </div>
+                <div>
+                  <label htmlFor="doc-excerpt" className={labelClass}>
+                    Descriere scurtă <span className="font-normal text-muted">(recomandat)</span>
+                  </label>
+                  <textarea
+                    id="doc-excerpt"
+                    value={excerpt}
+                    onChange={(e) => mark(setExcerpt)(e.target.value)}
+                    rows={3}
+                    maxLength={600}
+                    placeholder="Una sau două propoziții despre ce este textul."
+                    className={inputClass}
+                  />
+                  <CharCount value={excerpt.trim().length} ideal={[70, 160]} />
+                </div>
               </div>
-              <div>
-                <label htmlFor="doc-excerpt" className={labelClass}>
-                  Descriere scurtă <span className="font-normal text-muted">(recomandat)</span>
-                </label>
-                <textarea
-                  id="doc-excerpt"
-                  value={excerpt}
-                  onChange={(e) => mark(setExcerpt)(e.target.value)}
-                  rows={2}
-                  maxLength={600}
-                  className={inputClass}
-                />
-                <CharCount value={excerpt.trim().length} ideal={[70, 160]} />
-                <FieldHint>
-                  Una sau două propoziții despre text. Apar sub titlu pe site, pe Google și când linkul este
-                  distribuit. Dacă o lăsați goală, se folosește începutul textului.
-                </FieldHint>
-              </div>
+              <FieldHint>
+                Descrierea apare sub titlu pe site, pe Google și când linkul este distribuit. Dacă o lăsați goală, se
+                folosește începutul textului.
+              </FieldHint>
             </section>
 
             <section>
-              <h2 className="mb-1 font-serif text-2xl font-bold">Textul</h2>
-              <p className="mb-3 text-ink-soft">
-                Textul este împărțit în bucăți. Fiecare bucată poate fi <strong>Text normal</strong>,{" "}
-                <strong>Titlu</strong> sau <strong>Subtitlu</strong>. Alegeți tipul din lista „Tip”. Pentru poezie,
-                apăsați Enter la finalul fiecărui vers.
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <h2 className="font-serif text-2xl font-bold">Textul</h2>
+                <p className="text-base text-muted">{words} cuvinte</p>
+              </div>
+              <p className="mb-4 text-lg text-ink-soft">
+                Textul este împărțit în bucăți. Alegeți pentru fiecare dacă este <strong>Text normal</strong>,{" "}
+                <strong>Titlu</strong> sau <strong>Subtitlu</strong>. Pentru poezie, apăsați Enter la finalul fiecărui
+                vers. Puteți lipi și un text întreg din Word: paragrafele se împart singure.
               </p>
               <BlockEditor blocks={blocks} onChange={mark(setBlocks)} />
-              <p className="mt-3 text-base text-muted">{wordCount(blocks)} cuvinte</p>
             </section>
           </>
         ) : (
-          <article className="rounded-xl border border-line bg-white p-6 sm:p-10">
-            <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
-            {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
-            <div className="mt-8">
-              <DocumentContent blocks={blocks} />
+          <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12">
+            <div className="mx-auto max-w-[42rem]">
+              <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
+              {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
+              <div className="mt-8">
+                <DocumentContent blocks={blocks} />
+              </div>
             </div>
           </article>
         )}
@@ -204,39 +269,17 @@ export function DocumentWorkspace({
         ) : null}
       </div>
 
-      <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+      <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
         {editable ? (
-          <div
-            className={cn(
-              "rounded-xl border-2 p-4",
-              dirty ? "border-amber-400 bg-amber-50" : "border-emerald-300 bg-emerald-50",
-            )}
-          >
-            <p className="mb-3 flex items-center gap-2 text-lg font-semibold">
-              {dirty ? (
-                <>Aveți modificări nesalvate</>
-              ) : (
-                <>
-                  <CheckCircle2 className="size-5 text-emerald-700" aria-hidden />
-                  {savedAt ? "Toate modificările sunt salvate" : "Nicio modificare nouă"}
-                </>
-              )}
-            </p>
-            <Button size="lg" className="w-full" onClick={onSaveClick} disabled={saving || !dirty}>
-              <Save className="size-5" aria-hidden />
-              {saving ? "Se salvează…" : "Salvează modificările"}
-            </Button>
-            <p className="mt-2 text-sm text-muted">Sfat: puteți salva și apăsând Ctrl + S.</p>
-          </div>
+          <SaveCard state={saveState} onSave={() => void onSaveClick()} className="hidden xl:block" />
         ) : null}
 
         <ActionsPanel
           docId={doc.id}
           actions={actions}
           noActionsText={noActionsText}
-          beforeAction={async () => (editable && dirty ? save() : true)}
+          beforeAction={async () => (editable && dirty ? save(false) : true)}
           onDone={(redirectTo) => {
-            setDirty(false);
             if (redirectTo) router.push(redirectTo);
             else router.refresh();
           }}
@@ -244,11 +287,99 @@ export function DocumentWorkspace({
 
         {doc.publicUrl ? (
           <a href={doc.publicUrl} target="_blank" className={cn(buttonClass("secondary"), "w-full")}>
-            <Eye className="size-5" aria-hidden />
+            <ExternalLink className="size-5" aria-hidden />
             Vezi documentul pe site
           </a>
         ) : null}
       </aside>
+
+      {/* Pe ecrane mai mici: bara de salvare stă mereu jos, la îndemână */}
+      {editable ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur xl:hidden">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <SaveStatus state={saveState} />
+            <Button onClick={() => void onSaveClick()} disabled={saving || !dirty} className="shrink-0 px-4">
+              <Save className="size-5" aria-hidden />
+              Salvează
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type SaveState =
+  | { kind: "idle" }
+  | { kind: "dirty" }
+  | { kind: "saving" }
+  | { kind: "saved"; at: Date }
+  | { kind: "error"; message: string };
+
+function SaveStatus({ state }: { state: SaveState }) {
+  switch (state.kind) {
+    case "saving":
+      return (
+        <p className="flex items-center gap-2 text-lg font-semibold text-ink-soft" role="status">
+          <CloudUpload className="size-5 animate-pulse" aria-hidden />
+          Se salvează…
+        </p>
+      );
+    case "dirty":
+      return (
+        <p className="flex items-center gap-2 text-lg font-semibold text-amber-800" role="status">
+          <PencilLine className="size-5" aria-hidden />
+          Modificări noi, se vor salva singure
+        </p>
+      );
+    case "error":
+      return (
+        <p className="flex items-start gap-2 text-base font-semibold text-red-800" role="alert">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          {state.message}
+        </p>
+      );
+    case "saved":
+      return (
+        <p className="flex items-center gap-2 text-lg font-semibold text-emerald-800" role="status">
+          <CheckCircle2 className="size-5" aria-hidden />
+          Salvat la ora {timeFmt.format(state.at)}
+        </p>
+      );
+    default:
+      return (
+        <p className="flex items-center gap-2 text-lg font-semibold text-emerald-800">
+          <CheckCircle2 className="size-5" aria-hidden />
+          Totul este salvat
+        </p>
+      );
+  }
+}
+
+function SaveCard({ state, onSave, className }: { state: SaveState; onSave: () => void; className?: string }) {
+  const busy = state.kind === "saving";
+  const clean = state.kind === "idle" || state.kind === "saved";
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border-2 p-5 transition-colors",
+        state.kind === "error"
+          ? "border-red-300 bg-red-50"
+          : clean
+            ? "border-emerald-200 bg-emerald-50/70"
+            : "border-amber-300 bg-amber-50",
+        className,
+      )}
+    >
+      <SaveStatus state={state} />
+      <p className="mt-1 text-base text-ink-soft">
+        Ce scrieți se salvează automat după câteva secunde. Puteți apăsa și butonul de mai jos oricând.
+      </p>
+      <Button size="lg" variant="secondary" className="mt-4 w-full" onClick={onSave} disabled={busy || clean}>
+        <Save className="size-5" aria-hidden />
+        {busy ? "Se salvează…" : "Salvează acum"}
+      </Button>
+      <p className="mt-2 text-sm text-muted">Scurtătură: Ctrl + S</p>
     </div>
   );
 }
@@ -261,8 +392,8 @@ function TabButton({ active, children, onClick }: { active: boolean; children: R
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-12 items-center gap-2 rounded-lg border-2 px-4 text-base font-semibold",
-        active ? "border-ink bg-ink text-white" : "border-ink/20 bg-white hover:bg-paper-dark",
+        "inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-4 text-base font-semibold transition-colors",
+        active ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:bg-paper-dark",
       )}
     >
       {children}
@@ -289,6 +420,13 @@ function ActionsPanel({
 
   const main = actions.filter((a) => a !== "delete");
   const canDelete = actions.includes("delete");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !pending && setOpen(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, pending]);
 
   const execute = (action: WorkflowAction) =>
     startTransition(async () => {
@@ -321,49 +459,53 @@ function ActionsPanel({
   const meta = open ? ACTION_META[open] : null;
 
   return (
-    <section className="rounded-xl border-2 border-ink/15 bg-white p-4">
-      <h2 className="mb-3 font-serif text-2xl font-bold">Ce puteți face acum</h2>
-      {main.length === 0 && !canDelete ? <p className="text-base text-ink-soft">{noActionsText}</p> : null}
-      <ul className="space-y-4">
+    <section className="rounded-2xl border border-line bg-white p-5 shadow-sm" aria-labelledby="actiuni-titlu">
+      <h2 id="actiuni-titlu" className="font-serif text-2xl font-bold">
+        Ce puteți face acum
+      </h2>
+      {main.length === 0 && !canDelete ? <p className="mt-2 text-base text-ink-soft">{noActionsText}</p> : null}
+      <ul className="mt-4 space-y-5">
         {main.map((a) => (
           <li key={a}>
             <Button
               variant={ACTION_META[a].variant}
-              className="w-full text-left"
+              size="lg"
+              className="w-full"
               disabled={pending}
               onClick={() => start(a)}
             >
               {ACTION_META[a].label}
             </Button>
-            <p className="mt-1.5 text-sm leading-snug text-ink-soft">{ACTION_META[a].description}</p>
+            <p className="mt-2 text-base leading-snug text-ink-soft">{ACTION_META[a].description}</p>
           </li>
         ))}
       </ul>
       {canDelete ? (
-        <div className="mt-5 border-t border-line pt-4">
+        <div className={cn(main.length && "mt-6 border-t border-line pt-5")}>
           <Button variant="danger" className="w-full" disabled={pending} onClick={() => start("delete")}>
             {ACTION_META.delete.label}
           </Button>
-          <p className="mt-1.5 text-sm text-ink-soft">{ACTION_META.delete.description}</p>
+          <p className="mt-2 text-base text-ink-soft">{ACTION_META.delete.description}</p>
         </div>
       ) : null}
 
       {open && meta?.confirm ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-title"
+          onClick={(e) => e.target === e.currentTarget && !pending && setOpen(null)}
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <div className="animate-fade-in w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
-              <h3 id="confirm-title" className="font-serif text-2xl font-bold">
+              <h3 id="confirm-title" className="font-serif text-2xl font-bold leading-snug">
                 {meta.confirm.title}
               </h3>
               <button
                 type="button"
                 onClick={() => setOpen(null)}
-                className="rounded-md p-1 hover:bg-paper-dark"
+                className="rounded-lg p-1.5 hover:bg-paper-dark"
                 aria-label="Închide"
               >
                 <X className="size-6" />
@@ -371,7 +513,7 @@ function ActionsPanel({
             </div>
             <p className="mt-3 text-lg text-ink-soft">{meta.confirm.text}</p>
             {meta.note ? (
-              <div className="mt-4">
+              <div className="mt-5">
                 <label htmlFor="action-note" className={labelClass}>
                   {meta.note.label}
                 </label>
@@ -386,11 +528,12 @@ function ActionsPanel({
                 />
               </div>
             ) : null}
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button variant="secondary" onClick={() => setOpen(null)} disabled={pending}>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button variant="secondary" size="lg" onClick={() => setOpen(null)} disabled={pending}>
                 Nu, renunț
               </Button>
               <Button
+                size="lg"
                 variant={meta.variant === "secondary" ? "primary" : meta.variant}
                 onClick={() => execute(open)}
                 disabled={pending}

@@ -12,6 +12,7 @@ import { Button, FieldHint, buttonClass, cn, inputClass, labelClass } from "../u
 import { BlockEditor } from "./block-editor";
 import { ImageManager, type EditorImage } from "./image-manager";
 import { ACTION_META } from "./action-meta";
+import { SeoChecklist } from "./seo-checklist";
 
 export type WorkspaceDoc = {
   id: string;
@@ -41,6 +42,7 @@ export function DocumentWorkspace({
   const [excerpt, setExcerpt] = useState(doc.excerpt);
   const [categoryId, setCategoryId] = useState(doc.categoryId);
   const [blocks, setBlocks] = useState<Block[]>(doc.blocks);
+  const [images, setImages] = useState<EditorImage[]>(doc.images);
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
@@ -106,9 +108,9 @@ export function DocumentWorkspace({
           <article className="rounded-xl border border-line bg-white p-6 sm:p-10">
             <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
             {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
-            {doc.images[0] ? (
+            {images[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={doc.images[0].url} alt="" className="my-8 w-full rounded-xl" />
+              <img src={images[0].url} alt={images[0].caption || title} className="my-8 w-full rounded-xl" />
             ) : (
               <div className="h-6" />
             )}
@@ -128,6 +130,7 @@ export function DocumentWorkspace({
                   maxLength={300}
                   className={cn(inputClass, "font-serif text-2xl font-bold")}
                 />
+                <CharCount value={title.trim().length} ideal={[15, 65]} />
               </div>
               <div>
                 <label htmlFor="doc-category" className={labelClass}>
@@ -139,7 +142,7 @@ export function DocumentWorkspace({
                   onChange={(e) => mark(setCategoryId)(e.target.value || null)}
                   className={inputClass}
                 >
-                  <option value="">— Alegeți o categorie —</option>
+                  <option value="">Alegeți o categorie</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
@@ -149,7 +152,7 @@ export function DocumentWorkspace({
               </div>
               <div>
                 <label htmlFor="doc-excerpt" className={labelClass}>
-                  Descriere scurtă <span className="font-normal text-muted">(opțional)</span>
+                  Descriere scurtă <span className="font-normal text-muted">(recomandat)</span>
                 </label>
                 <textarea
                   id="doc-excerpt"
@@ -159,9 +162,10 @@ export function DocumentWorkspace({
                   maxLength={600}
                   className={inputClass}
                 />
+                <CharCount value={excerpt.trim().length} ideal={[70, 160]} />
                 <FieldHint>
-                  Una-două propoziții care apar sub titlu în lista de pe site. Dacă o lăsați goală, se folosește
-                  începutul textului.
+                  Una sau două propoziții despre text. Apar sub titlu pe site, pe Google și când linkul este
+                  distribuit. Dacă o lăsați goală, se folosește începutul textului.
                 </FieldHint>
               </div>
             </section>
@@ -170,7 +174,7 @@ export function DocumentWorkspace({
               <h2 className="mb-1 font-serif text-2xl font-bold">Textul</h2>
               <p className="mb-3 text-ink-soft">
                 Textul este împărțit în bucăți. Fiecare bucată poate fi <strong>Text normal</strong>,{" "}
-                <strong>Titlu</strong> sau <strong>Subtitlu</strong> — alegeți din lista „Tip”. Pentru poezie,
+                <strong>Titlu</strong> sau <strong>Subtitlu</strong>. Alegeți tipul din lista „Tip”. Pentru poezie,
                 apăsați Enter la finalul fiecărui vers.
               </p>
               <BlockEditor blocks={blocks} onChange={mark(setBlocks)} />
@@ -187,7 +191,17 @@ export function DocumentWorkspace({
           </article>
         )}
 
-        <ImageManager documentId={doc.id} initial={doc.images} editable={editable} />
+        <ImageManager documentId={doc.id} initial={doc.images} editable={editable} onImagesChange={setImages} />
+
+        {editable ? (
+          <SeoChecklist
+            title={title}
+            excerpt={excerpt}
+            categoryLabel={categories.find((c) => c.id === categoryId)?.label ?? null}
+            blocks={blocks}
+            images={images}
+          />
+        ) : null}
       </div>
 
       <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
@@ -388,5 +402,15 @@ function ActionsPanel({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Numărul de caractere, cu indicație dacă lungimea este potrivită pentru Google. */
+function CharCount({ value, ideal }: { value: number; ideal: [number, number] }) {
+  const ok = value >= ideal[0] && value <= ideal[1];
+  return (
+    <p className={cn("mt-1.5 text-sm", ok ? "text-emerald-800" : "text-muted")}>
+      {value} caractere {ok ? "(lungime potrivită)" : `(ideal între ${ideal[0]} și ${ideal[1]})`}
+    </p>
   );
 }

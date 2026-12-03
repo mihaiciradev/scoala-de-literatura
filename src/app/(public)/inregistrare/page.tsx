@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { RegisterForm } from "@/components/auth-forms";
 import { Card, HelpBox } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Creează cont" };
+export const metadata: Metadata = { title: "Creează cont", robots: { index: false, follow: true } };
 
 export default function RegisterPage() {
   return (

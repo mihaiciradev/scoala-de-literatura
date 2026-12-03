@@ -30,7 +30,7 @@ async function loadCurrentUser(): Promise<CurrentUser | null> {
 /**
  * Utilizatorul pentru afișare în antet/meniu (nume, rol). Rezultatul poate fi păstrat
  * câteva minute în browser, ca navigarea în panou să fie instantanee.
- * NU se folosește pentru verificări de acces — pentru asta există getCurrentUser/requireUser.
+ * NU se folosește pentru verificări de acces. Pentru asta există getCurrentUser/requireUser.
  */
 export async function getShellUser(): Promise<CurrentUser | null> {
   "use cache: private";

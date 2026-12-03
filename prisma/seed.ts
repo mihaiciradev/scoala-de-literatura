@@ -2,7 +2,7 @@
  * Creează contul de administrator (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD).
  * Categoriile de bază NU sunt create aici, ci de migrarea `default_categories`.
  *
- * Cu `--demo` (npm run db:seed:demo) adaugă și conturi + texte de test — doar pentru local!
+ * Cu `--demo` (npm run db:seed:demo) adaugă și conturi + texte de test, doar pentru local.
  */
 import "dotenv/config";
 import { randomBytes, scrypt as scryptCb } from "node:crypto";
@@ -36,7 +36,7 @@ async function main() {
   if (!adminPassword) {
     // Pe Vercel, seed-ul rulează la fiecare deploy; fără variabile, doar îl sărim.
     if (process.env.VERCEL) {
-      console.log("ℹ SEED_ADMIN_PASSWORD nu este setat — contul de administrator nu a fost creat.");
+      console.log("ℹ SEED_ADMIN_PASSWORD nu este setat, contul de administrator nu a fost creat.");
       return;
     }
     throw new Error("Setați SEED_ADMIN_PASSWORD în .env");

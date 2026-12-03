@@ -18,10 +18,51 @@
 html {
   background: var(--color-paper);
   color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Derulare lină (doar pentru cine nu a cerut mai puțină mișcare în sistem) */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   font-family: var(--font-ui), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+/* Apariție discretă a conținutului încărcat */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-in {
+    animation: fade-in 0.35s ease-out both;
+  }
 }
 
 /* Focus foarte vizibil, pentru navigarea cu tastatura */

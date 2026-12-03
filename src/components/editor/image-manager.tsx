@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteImage, makeCoverImage, updateImageCaption } from "@/app/actions/documents";
@@ -10,32 +10,44 @@ export type EditorImage = { id: string; url: string; caption: string | null };
 
 const MAX = 3;
 
-/** Micșorează fotografia în browser (max 2000px, JPEG), ca să se încarce repede. */
-async function shrinkImage(file: File): Promise<Blob> {
-  if (file.type === "image/png" && file.size < 1.5 * 1024 * 1024) return file;
+/** Micșorează fotografia în browser (max 2000px, JPEG), ca să se încarce repede. Întoarce și dimensiunile. */
+async function shrinkImage(file: File): Promise<{ blob: Blob; width: number; height: number }> {
   const bitmap = await createImageBitmap(file);
+  if (file.type === "image/png" && file.size < 1.5 * 1024 * 1024) {
+    return { blob: file, width: bitmap.width, height: bitmap.height };
+  }
   const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return file;
+  if (!ctx) return { blob: file, width: bitmap.width, height: bitmap.height };
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.85));
+  const blob = await new Promise<Blob>((resolve) =>
+    canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.85),
+  );
+  return { blob, width: canvas.width, height: canvas.height };
 }
 
 export function ImageManager({
   documentId,
   initial,
   editable,
+  onImagesChange,
 }: {
   documentId: string;
   initial: EditorImage[];
   editable: boolean;
+  /** Anunță editorul când se schimbă imaginile (pentru verificarea SEO). */
+  onImagesChange?: (images: EditorImage[]) => void;
 }) {
   const [images, setImages] = useState(initial);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    onImagesChange?.(images);
+  }, [images, onImagesChange]);
 
   async function upload(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -44,9 +56,11 @@ export function ImageManager({
     }
     setBusy(true);
     try {
-      const blob = await shrinkImage(file);
+      const { blob, width, height } = await shrinkImage(file);
       const form = new FormData();
       form.append("file", blob, file.name.replace(/\.\w+$/, "") + (blob.type === "image/png" ? ".png" : ".jpg"));
+      form.append("width", String(width));
+      form.append("height", String(height));
       const res = await fetch(`/api/documente/${documentId}/imagini`, { method: "POST", body: form });
       const data = await res.json().catch(() => ({ ok: false, error: "Eroare necunoscută." }));
       if (!data.ok) {
@@ -95,7 +109,8 @@ export function ImageManager({
       </h2>
       <p className="mb-4 mt-1 text-ink-soft">
         Un document poate avea cel mult {MAX} imagini. <strong>Prima imagine</strong> este imaginea principală: apare
-        în lista de pe site și în partea de sus a textului.
+        în lista de pe site și în partea de sus a textului. Scrieți o scurtă descriere pentru fiecare imagine: apare
+        sub imagine și ajută textul să fie găsit pe Google.
       </p>
 
       {images.length ? (
@@ -166,7 +181,7 @@ function CaptionField({ initial, onSave }: { initial: string; onSave: (c: string
       <input
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Descrierea imaginii (opțional)"
+        placeholder="Ce se vede în imagine? (ex. Coperta volumului)"
         className="min-w-0 flex-1 rounded-md border-2 border-ink/20 px-2 py-1.5 text-base"
         aria-label="Descrierea imaginii"
       />

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth-forms";
 import { Card, HelpBox } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Intră în cont" };
+export const metadata: Metadata = { title: "Intră în cont", robots: { index: false, follow: true } };
 
 export default function LoginPage() {
   return (

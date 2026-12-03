@@ -123,7 +123,7 @@ export function CategoryManager({ tree }: { tree: Cat[] }) {
                 onChange={(e) => setEditing({ ...editing, parentId: e.target.value || null })}
                 className={inputClass}
               >
-                <option value="">— Nimic: este o categorie principală —</option>
+                <option value="">Nimic, este o categorie principală</option>
                 {tree
                   .filter((c) => c.id !== editing.id)
                   .map((c) => (

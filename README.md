@@ -44,10 +44,10 @@ Without Blob credentials, uploaded images are stored in `./storage/uploads` and 
 
 See `.env.example`.
 
-- `DATABASE_URL` — direct Postgres connection (Docker locally; Prisma Postgres on Vercel). Used by migrations and the seed.
-- `DATABASE_URL_POOLED` — optional pooled connection (set by the Vercel Prisma Postgres integration); preferred by the app at runtime.
-- `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` — Vercel Blob, set automatically when a Blob store is connected. **Required on Vercel** (the filesystem there is read-only).
-- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` — used only by the seed script.
+- `DATABASE_URL`: direct Postgres connection (Docker locally; Prisma Postgres on Vercel). Used by migrations and the seed.
+- `DATABASE_URL_POOLED`: optional pooled connection (set by the Vercel Prisma Postgres integration); preferred by the app at runtime.
+- `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID`: Vercel Blob, set automatically when a Blob store is connected. **Required on Vercel** (the filesystem there is read-only).
+- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`: used only by the seed script.
 
 ## Deploying (Vercel + Prisma Postgres + Vercel Blob)
 
@@ -61,5 +61,5 @@ Only two environments exist: local and production.
 ## Useful scripts
 
 - `npm run typecheck`, `npm run lint`
-- `npm run db:studio` — Prisma Studio
-- `npm run db:migrate` — create/apply a migration after changing `prisma/schema.prisma`
+- `npm run db:studio`: Prisma Studio
+- `npm run db:migrate`: create/apply a migration after changing `prisma/schema.prisma`

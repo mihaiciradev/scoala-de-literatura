@@ -45,7 +45,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/panou/admi
           </li>
           <li>
             <strong>Cineva și-a uitat parola?</strong> Apăsați <strong>„Setează o parolă nouă”</strong>. Pe ecran va
-            apărea parola nouă — spuneți-o persoanei (la telefon sau pe email). Persoana o poate schimba apoi din
+            apărea parola nouă. Spuneți-o persoanei (la telefon sau pe email). Persoana o poate schimba apoi din
             „Contul meu”.
           </li>
           <li>

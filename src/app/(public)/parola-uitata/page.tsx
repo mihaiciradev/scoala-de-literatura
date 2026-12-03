@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ButtonLink, Card } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Am uitat parola" };
+export const metadata: Metadata = { title: "Am uitat parola", robots: { index: false, follow: true } };
 
 export default function ForgotPasswordPage() {
   return (

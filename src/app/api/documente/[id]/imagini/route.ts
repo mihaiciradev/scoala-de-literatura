@@ -41,8 +41,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/documente/[
     return fail("Imaginea nu a putut fi salvată. Încercați din nou peste câteva minute.", 500);
   }
 
+  // Dimensiunile ajută paginile să rezerve spațiul imaginii (fără „sărituri” la încărcare, bine pentru SEO).
+  const dim = (name: string) => {
+    const n = Number(form?.get(name));
+    return Number.isInteger(n) && n > 0 && n <= 20000 ? n : null;
+  };
+
   const image = await db.documentImage.create({
-    data: { documentId: id, url, storageKey: key, position: doc._count.images },
+    data: {
+      documentId: id,
+      url,
+      storageKey: key,
+      position: doc._count.images,
+      width: dim("width"),
+      height: dim("height"),
+    },
   });
   return NextResponse.json({ ok: true, image: { id: image.id, url: image.url, caption: image.caption } });
 }

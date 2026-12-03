@@ -22,7 +22,7 @@ const variants: Record<Variant, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: "md" | "lg" = "md") {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg border-2 font-semibold transition-colors",
+    "inline-flex items-center justify-center gap-2 rounded-lg border-2 font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]",
     "disabled:cursor-not-allowed disabled:opacity-60",
     size === "lg" ? "min-h-14 px-6 text-lg" : "min-h-12 px-5 text-base",
     variants[variant],

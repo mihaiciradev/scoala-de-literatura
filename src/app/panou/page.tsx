@@ -90,15 +90,15 @@ async function AdminDashboard() {
       <HelpBox title="Ce puteți face ca Administrator">
         <ul>
           <li>
-            <strong>Toate documentele</strong> — vedeți orice document, în orice stare, și puteți face orice acțiune
+            <strong>Toate documentele</strong>: vedeți orice document, în orice stare, și puteți face orice acțiune
             asupra lui (corectare, publicare, ștergere).
           </li>
           <li>
-            <strong>Utilizatori</strong> — schimbați rolul unei persoane (de exemplu, din Scriitor în Corector) sau
+            <strong>Utilizatori</strong>: schimbați rolul unei persoane (de exemplu, din Scriitor în Corector) sau
             setați o parolă nouă cuiva care și-a uitat parola.
           </li>
           <li>
-            <strong>Categorii</strong> — adăugați, redenumiți sau ștergeți categorii și subcategorii.
+            <strong>Categorii</strong>: adăugați, redenumiți sau ștergeți categorii și subcategorii.
           </li>
         </ul>
       </HelpBox>
@@ -139,7 +139,7 @@ async function AdminDashboard() {
           <ul className="divide-y divide-line">
             {events.map((e) => (
               <li key={e.id} className="px-5 py-3 text-base">
-                <span className="text-muted">{formatDateTime(e.createdAt)} — </span>
+                <span className="text-muted">{formatDateTime(e.createdAt)}: </span>
                 <strong>{e.user?.name ?? "Cineva"}</strong> {EVENT_LABELS[e.action] ?? e.action}{" "}
                 <Link href={`/panou/documente/${e.document.id}`} className="font-semibold text-accent underline">
                   „{e.document.title}”

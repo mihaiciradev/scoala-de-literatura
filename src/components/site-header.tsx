@@ -7,9 +7,9 @@ import { ButtonLink } from "./ui";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-        <Link href="/" className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/75">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:py-4">
+        <Link href="/" className="flex items-center gap-3" aria-label="Școala de Literatură, prima pagină">
           <span className="flex size-11 items-center justify-center rounded-lg bg-accent text-white">
             <BookOpen className="size-6" aria-hidden />
           </span>
@@ -58,7 +58,7 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-line bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-base text-muted sm:flex-row sm:justify-between">
         <p>
-          <span className="font-serif font-semibold text-ink">Școala de Literatură</span> — revistă de presă
+          <span className="font-serif font-semibold text-ink">Școala de Literatură</span>, revistă de presă
           literară
         </p>
         <p className="flex gap-4">

@@ -107,7 +107,10 @@ model DocumentImage {
   document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
   url        String
   storageKey String
+  /// Descrierea imaginii: apare sub imagine și este folosită ca text alternativ (alt) pentru SEO.
   caption    String?
+  width      Int?
+  height     Int?
   position   Int      @default(0)
   createdAt  DateTime @default(now())
 

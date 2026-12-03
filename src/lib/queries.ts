@@ -28,7 +28,7 @@ const cardSelect = {
   publishedAt: true,
   author: { select: { name: true } },
   category: { select: { name: true, slug: true } },
-  images: { orderBy: { position: "asc" as const }, take: 1, select: { url: true } },
+  images: { orderBy: { position: "asc" as const }, take: 1, select: { url: true, caption: true } },
 };
 
 export type DocumentCardData = {
@@ -40,6 +40,8 @@ export type DocumentCardData = {
   authorName: string;
   category: { name: string; slug: string } | null;
   thumbnail: string | null;
+  /** Text alternativ pentru imagine: descrierea ei sau, dacă lipsește, titlul textului. */
+  thumbnailAlt: string;
 };
 
 type CardRow = {
@@ -51,7 +53,7 @@ type CardRow = {
   publishedAt: Date | null;
   author: { name: string };
   category: { name: string; slug: string } | null;
-  images: { url: string }[];
+  images: { url: string; caption: string | null }[];
 };
 
 function toCard(d: CardRow): DocumentCardData {
@@ -64,6 +66,7 @@ function toCard(d: CardRow): DocumentCardData {
     authorName: d.author.name,
     category: d.category,
     thumbnail: d.images[0]?.url ?? null,
+    thumbnailAlt: d.images[0]?.caption || d.title,
   };
 }
 
@@ -160,27 +163,49 @@ export const PUBLIC_TAG = "public-content";
 export async function getArticleMeta(slug: string) {
   "use cache";
   cacheTag(PUBLIC_TAG);
-  cacheLife("hours");
+  cacheLife("minutes");
   const doc = await db.document.findFirst({
     where: { slug, status: "PUBLISHED" },
     select: {
       title: true,
       excerpt: true,
       content: true,
-      images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+      publishedAt: true,
+      updatedAt: true,
+      author: { select: { name: true } },
+      category: { select: { name: true, slug: true } },
+      images: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { url: true, width: true, height: true, caption: true },
+      },
     },
   });
   if (!doc) return null;
+  const cover = doc.images[0];
   return {
     title: doc.title,
-    description: doc.excerpt || makeExcerpt(parseBlocks(doc.content), 160),
-    image: doc.images[0]?.url ?? null,
+    description: metaDescription(doc.excerpt || makeExcerpt(parseBlocks(doc.content), 160)),
+    publishedAt: doc.publishedAt?.toISOString() ?? null,
+    updatedAt: doc.updatedAt.toISOString(),
+    authorName: doc.author.name,
+    category: doc.category,
+    image: cover
+      ? { url: cover.url, width: cover.width, height: cover.height, alt: cover.caption || doc.title }
+      : null,
   };
+}
+
+/** Descriere pentru motoarele de căutare: maxim ~160 de caractere, tăiată la un cuvânt întreg. */
+export function metaDescription(text: string, max = 160) {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  return t.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
 }
 
 export async function getCategoryMeta(slug: string) {
   "use cache";
   cacheTag(PUBLIC_TAG);
-  cacheLife("hours");
+  cacheLife("minutes");
   return db.category.findUnique({ where: { slug }, select: { name: true, description: true } });
 }

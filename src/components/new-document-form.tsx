@@ -23,7 +23,7 @@ export function NewDocumentForm({ categories }: { categories: { id: string; labe
         </label>
         <select id="categoryId" name="categoryId" required defaultValue="" className={inputClass}>
           <option value="" disabled>
-            — Alegeți o categorie —
+            Alegeți o categorie
           </option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>

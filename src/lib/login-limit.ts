@@ -69,5 +69,5 @@ export async function clearLoginFailures(identifier: string) {
 
 export function blockedMessage(minutes: number) {
   const m = countLabel(minutes, "minut", "minute");
-  return `Au fost prea multe încercări greșite. Din motive de siguranță, intrarea în cont este blocată pentru încă ${m}. Așteptați, apoi încercați din nou. Dacă v-ați uitat parola, cereți administratorului o parolă nouă — atunci contul se deblochează imediat.`;
+  return `Au fost prea multe încercări greșite. Din motive de siguranță, intrarea în cont este blocată pentru încă ${m}. Așteptați, apoi încercați din nou. Dacă v-ați uitat parola, cereți administratorului o parolă nouă. Atunci contul se deblochează imediat.`;
 }

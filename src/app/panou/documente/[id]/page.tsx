@@ -124,7 +124,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           <ul className="divide-y divide-line">
             {doc.events.map((e) => (
               <li key={e.id} className="px-5 py-3 text-base">
-                <span className="text-muted">{formatDateTime(e.createdAt)} — </span>
+                <span className="text-muted">{formatDateTime(e.createdAt)}: </span>
                 <strong>{e.user?.name ?? "Cineva"}</strong> {EVENT_LABELS[e.action] ?? e.action}
                 {e.note ? <span className="mt-1 block whitespace-pre-line italic text-ink-soft">„{e.note}”</span> : null}
               </li>

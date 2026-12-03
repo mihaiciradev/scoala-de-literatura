@@ -24,7 +24,7 @@ export async function WriterQueues({ user }: { user: CurrentUser }) {
     <>
       {returned.length ? (
         <>
-          <SectionTitle count={returned.length}>Returnate — au nevoie de modificări</SectionTitle>
+          <SectionTitle count={returned.length}>Returnate pentru modificări</SectionTitle>
           <p className="mb-3 text-ink-soft">
             Corectorul v-a trimis aceste documente înapoi. Citiți mesajul, faceți modificările și trimiteți-le din
             nou la corectură.
@@ -58,7 +58,7 @@ export async function CorrectorQueues({ user }: { user: CurrentUser }) {
   ]);
   return (
     <>
-      <HelpBox title="Ce face un corector — pas cu pas">
+      <HelpBox title="Ce face un corector, pas cu pas">
         <ol>
           <li>
             În lista <strong>„Așteaptă un corector”</strong> alegeți un document și apăsați <strong>„Deschide”</strong>.
@@ -99,7 +99,7 @@ export async function TypesetterQueues({ user }: { user: CurrentUser }) {
   ]);
   return (
     <>
-      <HelpBox title="Ce face un tehnoredactor — pas cu pas">
+      <HelpBox title="Ce face un tehnoredactor, pas cu pas">
         <ol>
           <li>
             În lista <strong>„Așteaptă un tehnoredactor”</strong> alegeți un document corectat și apăsați{" "}

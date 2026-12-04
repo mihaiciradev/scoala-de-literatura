@@ -17,7 +17,7 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ subtitle = "Revistă de presă literară", className }: { subtitle?: string; className?: string }) {
+export function Logo({ subtitle = "Revistă trimestrială · Timișoara", className }: { subtitle?: string; className?: string }) {
   return (
     <span className={cn("flex items-center gap-3", className)}>
       <LogoMark />

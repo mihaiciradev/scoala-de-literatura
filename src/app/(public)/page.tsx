@@ -7,11 +7,13 @@ import { ButtonLink, EmptyState, buttonClass, cn } from "@/components/ui";
 import { countLabel } from "@/lib/labels";
 import { getCategoriesWithPublished, getLatestPublished } from "@/lib/queries";
 import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
+import { ColectivRedactie, EditorialSiSumar } from "@/components/revista-blocks";
 import heroImage from "@/assets/biblioteca.webp";
 import writeImage from "@/assets/pana-si-carte.webp";
 
 export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME} | Revistă de presă literară` },
+  title: { absolute: `${SITE_NAME} | Revistă trimestrială de literatură, Timișoara` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "/", title: SITE_NAME, description: SITE_DESCRIPTION },
@@ -41,6 +43,16 @@ export default async function HomePage() {
       name: SITE_NAME,
       url: siteUrl(),
       logo: `${siteUrl()}/icon.svg`,
+      email: REVISTA.contact.emailuri[0],
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: REVISTA.contact.adresa,
+        addressLocality: "Timișoara",
+        addressRegion: "Timiș",
+        postalCode: REVISTA.contact.codPostal,
+        addressCountry: "RO",
+      },
+      founder: REVISTA.echipa.filter((p) => p.functie === "Director").map((p) => ({ "@type": "Person", name: p.nume })),
     },
   ];
 
@@ -62,13 +74,13 @@ export default async function HomePage() {
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
           <div className="max-w-2xl px-7 py-16 text-paper sm:px-12 sm:py-24">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-paper/70">Revistă de presă literară</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-paper/70">{REVISTA_LINIE}</p>
             <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
               Cronici, eseuri, poezie și proză
             </h1>
             <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
-              Texte despre cărți, autori și evenimente culturale, scrise de autori și citite cu grijă de redacție
-              înainte de a ajunge la dumneavoastră.
+              Locul unde se întâlnesc studenții, elevii și scriitorii, unde poezia se întâlnește cu proza, critica
+              literară cu semiotica, iar literatura cu teologia.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#recente" className={cn(buttonClass("secondary", "lg"), "border-paper bg-paper text-ink hover:bg-white")}>
@@ -88,6 +100,8 @@ export default async function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4">
+        <EditorialSiSumar categoriiActive={new Set(categories.map((c) => c.slug))} />
+
         {categories.length ? (
           <nav aria-labelledby="categorii-titlu" className="mt-14">
             <div className="mb-5 flex items-end justify-between gap-4">
@@ -147,6 +161,8 @@ export default async function HomePage() {
             </div>
           ) : null}
         </section>
+
+        <ColectivRedactie />
 
         <WriteForUs />
       </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ArrowLeft, KeyRound, Phone, UserCog } from "lucide-react";
+import { ArrowLeft, KeyRound, Mail, Phone, UserCog } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
+import { REVISTA } from "@/lib/revista";
 
 export const metadata: Metadata = { title: "Am uitat parola", robots: { index: false, follow: true } };
 
@@ -47,7 +48,20 @@ export default function ForgotPasswordPage() {
             </li>
           ))}
         </ol>
-        <div className="mt-10 border-t border-line pt-6">
+        <div className="mt-10 rounded-2xl bg-paper p-5">
+          <p className="text-lg font-semibold">Adresele redacției:</p>
+          <ul className="mt-2 space-y-2">
+            {REVISTA.contact.emailuri.map((e) => (
+              <li key={e}>
+                <a href={`mailto:${e}`} className="inline-flex items-center gap-2 break-all text-lg font-semibold text-accent hover:underline">
+                  <Mail className="size-5 shrink-0" aria-hidden />
+                  {e}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-8 border-t border-line pt-6">
           <ButtonLink href="/autentificare" variant="secondary" size="lg">
             <ArrowLeft className="size-5" aria-hidden />
             Înapoi la intrarea în cont

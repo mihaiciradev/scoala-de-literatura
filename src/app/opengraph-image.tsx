@@ -8,7 +8,7 @@ export const contentType = "image/png";
 export default function Image() {
   return ogCard({
     title: "Cronici, eseuri, poezie și proză",
-    kicker: "Revistă de presă literară",
+    kicker: "Revistă trimestrială de literatură · Timișoara",
     byline: "Editoriale, recenzii, interviuri, evocări",
   });
 }

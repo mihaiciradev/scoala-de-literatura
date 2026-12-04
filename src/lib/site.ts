@@ -2,7 +2,7 @@
 
 export const SITE_NAME = "Școala de Literatură";
 export const SITE_DESCRIPTION =
-  "Revistă de presă literară: editoriale, cronici, recenzii, eseuri, note de lectură, proză scurtă, poezie, interviuri și evocări.";
+  "Revistă trimestrială de literatură din Timișoara: editoriale, cronici literare, eseuri, poezie, proză scurtă, traduceri, interviuri și evocări.";
 export const SITE_LOCALE = "ro_RO";
 export const SITE_LANG = "ro-RO";
 

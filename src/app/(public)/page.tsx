@@ -78,9 +78,15 @@ export default async function HomePage() {
             <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
               Cronici, eseuri, poezie și proză
             </h1>
-            <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
-              Locul unde se întâlnesc studenții, elevii și scriitorii, unde poezia se întâlnește cu proza, critica
-              literară cu semiotica, iar literatura cu teologia.
+            <p className="mt-5 font-serif text-2xl font-semibold italic text-paper" lang="la">
+              Per aspera ad astra!
+            </p>
+            <p className="mt-3 text-xl leading-relaxed text-paper/85 text-pretty">
+              Locul unde se întâlnesc scriitori de înaltă ținută intelectuală pentru a forma, prin propriile modele,
+              generația de mâine. Magiștri și discipoli, scriitori consacrați și debutanți, reuniți prin viziune,
+              dragoste pentru literatură și altruism, vor publica în paginile acestei reviste articole inedite, rod al
+              seriozității, al culturii filologice și spirituale, precum și al responsabilității față de cuvântul
+              scris.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#recente" className={cn(buttonClass("secondary", "lg"), "border-paper bg-paper text-ink hover:bg-white")}>

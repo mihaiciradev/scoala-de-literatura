@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Quote, Users } from "lucide-react";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { Avatar, cn } from "./ui";
-import { CuvantDeDeschidere, TextCuItalice } from "./cuvant-de-deschidere";
+import { CuvantDeDeschidere, DespreNoiLink, TextCuItalice } from "./cuvant-de-deschidere";
 
 /** Cuvântul de deschidere al directorului și sumarul numărului curent, unul lângă altul. */
 export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<string> }) {
@@ -28,6 +28,9 @@ export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<str
         </p>
         <p className="mt-6 font-serif text-2xl font-bold uppercase tracking-[0.16em] text-accent" lang="la">
           {editorial.moto}
+        </p>
+        <p className="mt-3">
+          <DespreNoiLink />
         </p>
         <div className="mt-auto pt-8">
           <div className="flex items-center gap-3 border-t border-line pt-6">

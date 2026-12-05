@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BookOpen, X } from "lucide-react";
+import { BookOpen, ExternalLink, X } from "lucide-react";
 import { REVISTA } from "@/lib/revista";
 import { buttonClass, cn } from "./ui";
 
@@ -10,6 +10,26 @@ const ANCORA = "#cuvant-de-deschidere";
 /** Textul cu titlurile de cărți (scrise între steluțe în date) puse cu litere înclinate. */
 export function TextCuItalice({ text }: { text: string }) {
   return <>{text.split("*").map((bucata, i) => (i % 2 ? <em key={i}>{bucata}</em> : bucata))}</>;
+}
+
+/** Linkul „Despre noi” de sub moto; se deschide într-un tab nou. */
+export function DespreNoiLink({ className }: { className?: string }) {
+  const { despreNoi } = REVISTA.editorial;
+  return (
+    <a
+      href={despreNoi.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "inline-flex items-center gap-2 text-lg font-semibold text-accent-dark underline decoration-accent/40 underline-offset-4 hover:decoration-accent",
+        className,
+      )}
+    >
+      {despreNoi.text}
+      <ExternalLink className="size-4 shrink-0" aria-hidden />
+      <span className="sr-only"> (se deschide într-o filă nouă)</span>
+    </a>
+  );
 }
 
 /**
@@ -83,6 +103,9 @@ export function CuvantDeDeschidere({ className }: { className?: string }) {
                 lang="la"
               >
                 {editorial.moto}
+              </p>
+              <p className="mt-3 text-center">
+                <DespreNoiLink />
               </p>
               <footer className="mt-10 text-right">
                 <p className="font-serif text-xl font-bold uppercase tracking-[0.12em]">{editorial.autor}</p>

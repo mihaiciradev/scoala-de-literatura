@@ -37,6 +37,11 @@ export const REVISTA = {
     ],
     /** Încheierea editorialului; apare și sub primul paragraf, pe prima pagină. */
     moto: "Per aspera ad astra!",
+    /** Link afișat imediat sub moto; se deschide într-un tab nou. */
+    despreNoi: {
+      text: "Despre noi (Zenovie Cârlugea - UZPR)",
+      url: "https://uzprcarasseverin.org/2022/11/12/scoala-de-literatura-de-la-timisoara-confrerie-de-spirite-alese/",
+    },
     autor: "Anișoara-Violeta Cîra",
     rol: "Director",
   },

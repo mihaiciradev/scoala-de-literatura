@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Quote, Users } from "lucide-react";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
-import { Avatar } from "./ui";
+import { Avatar, cn } from "./ui";
 import { CuvantDeDeschidere, TextCuItalice } from "./cuvant-de-deschidere";
 
 /** Cuvântul de deschidere al directorului și sumarul numărului curent, unul lângă altul. */
@@ -103,7 +103,7 @@ export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<str
 
 /** Colectivul de redacție, adresa și emailurile redacției. */
 export function ColectivRedactie() {
-  const functii = REVISTA.redactie.filter((r) => r.nume.length);
+  const functii = REVISTA.redactie;
   const { contact } = REVISTA;
   return (
     <section className="mt-24" aria-labelledby="redactie-titlu">
@@ -121,15 +121,18 @@ export function ColectivRedactie() {
         </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <dl className="grid gap-x-8 gap-y-6 rounded-3xl border border-line bg-white p-7 shadow-sm sm:grid-cols-2 sm:p-9">
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <dl className="divide-y divide-line rounded-3xl border border-line bg-white px-7 shadow-sm sm:px-9">
           {functii.map((r) => (
-            <div key={r.functie} className={r.nume.length > 3 ? "sm:row-span-2" : undefined}>
-              <dt className="text-sm font-bold uppercase tracking-[0.14em] text-muted">{r.functie}</dt>
-              <dd className="mt-1.5">
+            <div key={r.functie} className="grid gap-x-8 gap-y-1.5 py-5 sm:grid-cols-[13rem_1fr]">
+              <dt className="pt-1 text-sm font-bold uppercase tracking-[0.14em] text-muted">{r.functie}</dt>
+              <dd>
                 <ul className="space-y-1">
                   {r.nume.map((n) => (
-                    <li key={n} className="font-serif text-lg font-semibold leading-snug">
+                    <li
+                      key={n}
+                      className={cn("font-serif font-semibold leading-snug", r.conducere ? "text-xl" : "text-lg")}
+                    >
                       {n}
                     </li>
                   ))}

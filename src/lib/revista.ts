@@ -57,17 +57,17 @@ export const REVISTA = {
         "Mariana Pâșlea",
         "Anișoara-Violeta Cîra",
         "Mirela-Ioana Dorcescu",
-        "Marina Anghel",
+        "Mariana Anghel",
         "Casandra Andreea Berariu",
       ],
-      sub: [{ titlu: "Semnalări, note de lectură", autori: ["Ana-Maria Radu Popovici"], categorie: "note-de-lectura" }],
+      sub: [{ titlu: "Semnalări, note de lectură", autori: ["Ana-Maria Radu"], categorie: "note-de-lectura" }],
     },
     { nr: "III", titlu: "Eseu", autori: ["Florin-Corneliu Popovici"], categorie: "eseu" },
     {
       nr: "IV",
       titlu: "Creație literară",
       detaliu: "poezie, proză scurtă",
-      autori: ["Ticu Leontescu", "Eugen Dorcescu", "Mărioara Rus", "Monica Condan"],
+      autori: ["Ticu Leontescu", "Mariana Pâșlea", "Eugen Dorcescu", "Marioara Rus", "Monica Condan"],
       categorie: "poezie",
     },
     { nr: "V", titlu: "Traduceri", autori: ["Monica Condan", "Elisabeta Bogățan"] },
@@ -95,19 +95,23 @@ export const REVISTA = {
     rubrici: s.rubrici && [...s.rubrici].sort((a, b) => comparaNume(a.autor, b.autor)),
   })),
 
-  /** Colectivul de redacție. Funcțiile fără nume nu sunt afișate pe site. Numele se ordonează singure alfabetic. */
+  /**
+   * Colectivul de redacție, în ordinea în care apare pe site (prima pagină și pagina „Echipa” folosesc aceeași listă).
+   * `conducere: true` = funcțiile de conducere, afișate mai mare. Funcțiile fără nume nu apar pe site.
+   * În interiorul fiecărei funcții, numele se ordonează singure alfabetic.
+   */
   redactie: ([
-    { functie: "Director", nume: ["Anișoara-Violeta Cîra"] },
-    { functie: "Directori onorifici", nume: ["Eugen Dorcescu", "Mirela-Ioana Dorcescu"] },
-    { functie: "Redactor-șef", nume: ["Marina Anghel"] },
-    { functie: "Secretar de redacție", nume: ["Casandra Andreea Berariu"] },
+    { functie: "Director", conducere: true, nume: ["Anișoara-Violeta Cîra"] },
+    { functie: "Directori onorifici", conducere: true, nume: ["Eugen Dorcescu", "Mirela-Ioana Dorcescu"] },
+    { functie: "Redactor-șef", conducere: true, nume: ["Mariana Anghel"] },
+    { functie: "Secretar general de redacție", conducere: true, nume: ["Casandra Andreea Berariu"] },
     {
       functie: "Redactori",
       nume: [
-        "Ana-Maria Radu Popovici",
+        "Ana-Maria Radu",
         "Cristina Diaconița",
         "Mariana Pâșlea",
-        "Mărioara Rus",
+        "Marioara Rus",
         "Monica Condan",
         "Silvia-Gabriela Almăjan",
         "Ticu Leontescu",
@@ -117,34 +121,33 @@ export const REVISTA = {
     { functie: "Tehnoredactor", nume: [] },
     { functie: "Grafician", nume: [] },
     { functie: "Fotograf", nume: [] },
-  ] as { functie: string; nume: string[] }[]).map((r) => ({ ...r, nume: alfabetic(r.nume) })),
+  ] as { functie: string; conducere?: boolean; nume: string[] }[])
+    .filter((r) => r.nume.length)
+    .map((r) => ({ ...r, nume: alfabetic(r.nume) })),
 
-  /** Pagina „Echipa”. Fără fotografii deocamdată (se afișează inițialele). */
-  echipa: [
-    {
-      nume: "Anișoara-Violeta Cîra",
-      functie: "Director",
+  /** Ce face fiecare și unde i se poate scrie (apare pe pagina „Echipa”). Fără fotografii deocamdată. */
+  persoane: {
+    "Anișoara-Violeta Cîra": {
       descriere: "Conduce revista, semnează editorialul și face parte din echipa de corectori.",
       email: "cira_anisoara@yahoo.com",
     },
-    {
-      nume: "Eugen Dorcescu",
-      functie: "Director onorific",
-      descriere: "Director onorific al revistei; semnează creație literară în primul număr.",
+    "Eugen Dorcescu": {
+      descriere:
+        "Mentorul Școlii de literatură „Eugen Dorcescu-80”. Primul număr al revistei îi este dedicat, la împlinirea vârstei de 85 de ani.",
     },
-    {
-      nume: "Mirela Borchin",
-      functie: "Director onorific",
-      descriere: "Director onorific al revistei.",
+    "Mirela-Ioana Dorcescu": {
+      descriere: "Semnează rubrica permanentă „Semiotica literară” și cronică literară.",
       email: "mirela.borchin@e-uvt.ro",
     },
-    {
-      nume: "Marina Anghel",
-      functie: "Redactor-șef",
+    "Mariana Anghel": {
       descriere: "Coordonează munca redacției la fiecare număr al revistei.",
       email: "marina21anghel@gmail.com",
     },
-  ] as { nume: string; functie: string; descriere: string; email?: string }[],
+    "Casandra Andreea Berariu": {
+      descriere:
+        "Ține legătura dintre autori și redacție, face parte din echipa de corectori și semnează rubrica permanentă „Proza Mirelei-Ioana Dorcescu”.",
+    },
+  } as Record<string, { descriere?: string; email?: string }>,
 
   contact: {
     adresa: "Gh. Lazăr nr. 34, et. 7, ap. 62",

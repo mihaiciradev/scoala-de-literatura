@@ -52,7 +52,9 @@ export default async function HomePage() {
         postalCode: REVISTA.contact.codPostal,
         addressCountry: "RO",
       },
-      founder: REVISTA.echipa.filter((p) => p.functie === "Director").map((p) => ({ "@type": "Person", name: p.nume })),
+      founder: REVISTA.redactie
+        .filter((r) => r.functie === "Director")
+        .flatMap((r) => r.nume.map((name) => ({ "@type": "Person", name }))),
     },
   ];
 

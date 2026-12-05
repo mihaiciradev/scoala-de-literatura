@@ -62,7 +62,7 @@ export const REVISTA = {
       ],
       sub: [{ titlu: "Semnalări, note de lectură", autori: ["Ana-Maria Radu Popovici"], categorie: "note-de-lectura" }],
     },
-    { nr: "III", titlu: "Eseu", autori: ["Florin-Corneliu Popoviciu"], categorie: "eseu" },
+    { nr: "III", titlu: "Eseu", autori: ["Florin-Corneliu Popovici"], categorie: "eseu" },
     {
       nr: "IV",
       titlu: "Creație literară",

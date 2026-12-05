@@ -78,10 +78,7 @@ export default async function HomePage() {
             <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
               Cronici, eseuri, poezie și proză
             </h1>
-            <p className="mt-5 font-serif text-2xl font-semibold italic text-paper" lang="la">
-              Per aspera ad astra!
-            </p>
-            <p className="mt-3 text-xl leading-relaxed text-paper/85 text-pretty">
+            <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
               Locul unde se întâlnesc scriitori de înaltă ținută intelectuală pentru a forma, prin propriile modele,
               generația de mâine. Magiștri și discipoli, scriitori consacrați și debutanți, reuniți prin viziune,
               dragoste pentru literatură și altruism, vor publica în paginile acestei reviste articole inedite, rod al

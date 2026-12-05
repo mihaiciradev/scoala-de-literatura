@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Quote, Users } from "lucide-react";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { Avatar } from "./ui";
+import { CuvantDeDeschidere, TextCuItalice } from "./cuvant-de-deschidere";
 
 /** Cuvântul de deschidere al directorului și sumarul numărului curent, unul lângă altul. */
 export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<string> }) {
@@ -10,23 +11,33 @@ export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<str
 
   return (
     <section className="mt-14 grid gap-6 lg:grid-cols-[1.1fr_1fr]" aria-label={`Numărul curent: ${REVISTA_LINIE}`}>
-      <article className="relative overflow-hidden rounded-3xl border border-line bg-white p-8 shadow-sm sm:p-10">
+      <article
+        id="cuvant-de-deschidere"
+        className="relative flex scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-line bg-white p-8 shadow-sm sm:p-10"
+      >
         <Quote className="absolute -right-4 -top-4 size-40 rotate-180 text-accent/5" aria-hidden />
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Editorial</p>
         <h2 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">{editorial.titlu}</h2>
-        <div className="mt-6 space-y-4 font-serif text-xl leading-relaxed text-ink">
-          {editorial.paragrafe.map((p, i) => (
-            <p key={i} className={i === editorial.paragrafe.length - 1 ? "font-semibold italic text-accent-dark" : undefined}>
-              {p}
-            </p>
-          ))}
-        </div>
-        <div className="mt-8 flex items-center gap-3 border-t border-line pt-6">
-          <Avatar name={editorial.autor} />
-          <p className="leading-tight">
-            <span className="block font-serif text-lg font-bold">{editorial.autor}</span>
-            <span className="text-base text-muted">{editorial.rol}</span>
+        <div className="prose-literary has-dropcap mt-6">
+          <p className="mb-0!">
+            <TextCuItalice text={editorial.paragrafe[0]} />
           </p>
+        </div>
+        <p className="mt-4 font-serif text-2xl leading-none text-muted" aria-hidden>
+          […]
+        </p>
+        <p className="mt-6 font-serif text-2xl font-bold uppercase tracking-[0.16em] text-accent" lang="la">
+          {editorial.moto}
+        </p>
+        <div className="mt-auto pt-8">
+          <div className="flex items-center gap-3 border-t border-line pt-6">
+            <Avatar name={editorial.autor} />
+            <p className="leading-tight">
+              <span className="block font-serif text-lg font-bold">{editorial.autor}</span>
+              <span className="text-base text-muted">{editorial.rol}</span>
+            </p>
+          </div>
+          <CuvantDeDeschidere className="mt-6 w-full" />
         </div>
       </article>
 

@@ -65,6 +65,34 @@ p {
   }
 }
 
+/* Fereastra cu cuvântul de deschidere: apare lin, iar pagina din spate nu se mai derulează */
+@keyframes fereastra-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fundal-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fereastra-cuvant[open] {
+    animation: fereastra-in 0.3s ease-out;
+  }
+  .fereastra-cuvant[open]::backdrop {
+    animation: fundal-in 0.3s ease-out;
+  }
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* Focus foarte vizibil, pentru navigarea cu tastatura */
 :focus-visible {
   outline: 3px solid #1d4ed8;

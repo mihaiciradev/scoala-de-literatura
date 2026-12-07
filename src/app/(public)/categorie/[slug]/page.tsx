@@ -12,7 +12,7 @@ import {
   metaDescription,
 } from "@/lib/queries";
 import { countLabel } from "@/lib/labels";
-import { SITE_LANG, SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import { SITE_LANG, SITE_NAME, jsonLd, siteUrl, socialMeta } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -33,7 +33,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, title, description },
+    ...socialMeta({ url, title: `${title} · ${SITE_NAME}`, description }, { ownImage: true }),
   };
 }
 

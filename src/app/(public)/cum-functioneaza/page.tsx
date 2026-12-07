@@ -13,17 +13,17 @@ import {
 } from "lucide-react";
 import { ButtonLink, StatusBadge, cn } from "@/components/ui";
 import { STATUS_EXPLANATIONS } from "@/lib/labels";
-import { SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import { SITE_NAME, jsonLd, siteUrl, socialMeta } from "@/lib/site";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
 const description =
-  "Cum ajunge un text pe Școala de Literatură: autorul îl scrie, corectorul îl citește, tehnoredactorul îl pregătește și îl publică. Cine ce poate face, pas cu pas.";
+  "Cum ajunge un text pe Școala de Literatură: autorul îl scrie, corectorul îl citește, tehnoredactorul îl pregătește și îl publică pe site.";
 
 export const metadata: Metadata = {
   title: "Cum funcționează",
   description,
   alternates: { canonical: "/cum-functioneaza" },
-  openGraph: { url: "/cum-functioneaza", title: `Cum funcționează · ${SITE_NAME}`, description },
+  ...socialMeta({ url: "/cum-functioneaza", title: `Cum funcționează · ${SITE_NAME}`, description }),
 };
 
 const STEPS = [

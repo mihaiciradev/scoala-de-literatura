@@ -1,6 +1,12 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ArrowRight, Home, Search } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "Pagina nu a fost găsită",
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (

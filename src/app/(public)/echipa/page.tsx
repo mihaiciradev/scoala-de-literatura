@@ -3,19 +3,21 @@ import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Mail, MapPin } from "lucide-react";
 import { Portret } from "@/components/portret";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
-import { SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import { SITE_NAME, jsonLd, siteUrl, socialMeta } from "@/lib/site";
 
-const conducere = REVISTA.redactie.filter((r) => r.conducere);
+const numeFunctie = (functie: string) =>
+  REVISTA.redactie.find((r) => r.functie === functie)?.nume.join(" și ") ?? "";
 
-const description = `Colectivul de redacție al revistei ${SITE_NAME}, Timișoara: ${conducere
-  .map((r) => `${r.functie.toLowerCase()}: ${r.nume.join(", ")}`)
-  .join("; ")}.`;
+// Scurtă (sub 160 de caractere), ca Google să o arate întreagă.
+const description = `Echipa revistei ${SITE_NAME} din Timișoara: director ${numeFunctie("Director")}, redactor-șef ${numeFunctie(
+  "Redactor-șef",
+)}, redactori și corectori.`;
 
 export const metadata: Metadata = {
   title: "Echipa",
   description,
   alternates: { canonical: "/echipa" },
-  openGraph: { url: "/echipa", title: `Echipa · ${SITE_NAME}`, description },
+  ...socialMeta({ url: "/echipa", title: `Echipa · ${SITE_NAME}`, description }),
 };
 
 const legatura =

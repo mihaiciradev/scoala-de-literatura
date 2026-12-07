@@ -4,14 +4,19 @@ import { Pagination } from "@/components/pagination";
 import { EmptyState } from "@/components/ui";
 import { countLabel } from "@/lib/labels";
 import { getPublishedPage } from "@/lib/queries";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, socialMeta } from "@/lib/site";
 
 export async function generateMetadata({ searchParams }: PageProps<"/texte">): Promise<Metadata> {
   const page = Math.max(1, Number((await searchParams).pagina) || 1);
   const title = page > 1 ? `Toate textele (pagina ${page})` : "Toate textele";
   const url = page > 1 ? `/texte?pagina=${page}` : "/texte";
   const description = `Toate textele publicate în ${SITE_NAME}: cronici, recenzii, eseuri, poezie, proză și interviuri, de la cel mai nou.`;
-  return { title, description, alternates: { canonical: url }, openGraph: { url, title, description } };
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    ...socialMeta({ url, title: `${title} · ${SITE_NAME}`, description }),
+  };
 }
 
 export default async function AllTextsPage({ searchParams }: PageProps<"/texte">) {

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { SITE_DESCRIPTION, SITE_LOCALE, SITE_NAME, siteUrl } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, INDEXABLE, SITE_DESCRIPTION, SITE_LOCALE, SITE_NAME, siteUrl } from "@/lib/site";
 import { Lora, Source_Sans_3 } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -22,17 +22,23 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Paginile fără metadate proprii de distribuire le primesc pe acestea.
   openGraph: {
     siteName: SITE_NAME,
     locale: SITE_LOCALE,
     type: "website",
+    images: [DEFAULT_OG_IMAGE],
   },
-  twitter: { card: "summary_large_image" },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
+  twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE] },
+  // Doar site-ul public apare în Google; copiile de probă de pe Vercel, nu.
+  robots: INDEXABLE
+    ? {
+        index: true,
+        follow: true,
+        googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+      }
+    : { index: false, follow: false },
+  appleWebApp: { title: SITE_NAME },
   formatDetection: { telephone: false, email: false, address: false },
 };
 

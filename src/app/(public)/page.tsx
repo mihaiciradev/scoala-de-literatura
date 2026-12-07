@@ -6,7 +6,7 @@ import { DocumentGrid, FeaturedDocument } from "@/components/document-card";
 import { ButtonLink, EmptyState, buttonClass, cn } from "@/components/ui";
 import { countLabel } from "@/lib/labels";
 import { getCategoriesWithPublished, getLatestPublished } from "@/lib/queries";
-import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
+import { LOGO_PATH, SITE_DESCRIPTION, SITE_LANG, SITE_NAME, jsonLd, siteUrl, socialMeta } from "@/lib/site";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { ColectivRedactie, EditorialSiSumar } from "@/components/revista-blocks";
 import { MascotaErou } from "@/components/mascota";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} | Revistă trimestrială de literatură, Timișoara` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "/", title: SITE_NAME, description: SITE_DESCRIPTION },
+  ...socialMeta({ url: "/", title: SITE_NAME, description: SITE_DESCRIPTION }),
 };
 
 export default async function HomePage() {
@@ -43,7 +43,7 @@ export default async function HomePage() {
       "@type": "Organization",
       name: SITE_NAME,
       url: siteUrl(),
-      logo: `${siteUrl()}/icon.svg`,
+      logo: `${siteUrl()}${LOGO_PATH}`,
       email: REVISTA.contact.emailuri[0],
       address: {
         "@type": "PostalAddress",

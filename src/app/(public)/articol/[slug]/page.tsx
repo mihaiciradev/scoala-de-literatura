@@ -11,7 +11,7 @@ import { Clock } from "lucide-react";
 import { getArticleMeta, getPublishedBySlug, getRelated, metaDescription } from "@/lib/queries";
 import { makeExcerpt, parseBlocks, wordCount } from "@/lib/content";
 import { formatDate } from "@/lib/labels";
-import { SITE_LANG, SITE_NAME, absoluteUrl, jsonLd, siteUrl } from "@/lib/site";
+import { LOGO_PATH, SITE_LANG, SITE_NAME, absoluteUrl, jsonLd, siteUrl, socialMeta } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/articol/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -24,17 +24,19 @@ export async function generateMetadata({ params }: PageProps<"/articol/[slug]">)
     authors: [{ name: meta.authorName }],
     category: meta.category?.name,
     alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      url,
-      title: meta.title,
-      description: meta.description,
-      publishedTime: meta.publishedAt ?? undefined,
-      modifiedTime: meta.updatedAt,
-      authors: [meta.authorName],
-      section: meta.category?.name,
-    },
-    twitter: { card: "summary_large_image", title: meta.title, description: meta.description },
+    ...socialMeta(
+      {
+        type: "article",
+        url,
+        title: meta.title,
+        description: meta.description,
+        publishedTime: meta.publishedAt ?? undefined,
+        modifiedTime: meta.updatedAt,
+        authors: [meta.authorName],
+        section: meta.category?.name,
+      },
+      { ownImage: true },
+    ),
   };
 }
 
@@ -72,7 +74,12 @@ export default async function ArticlePage({ params }: PageProps<"/articol/[slug]
       datePublished: doc.publishedAt?.toISOString(),
       dateModified: doc.updatedAt.toISOString(),
       author: { "@type": "Person", name: doc.author.name },
-      publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl() },
+      publisher: {
+        "@type": "Organization",
+        name: SITE_NAME,
+        url: siteUrl(),
+        logo: { "@type": "ImageObject", url: `${siteUrl()}${LOGO_PATH}`, width: 512, height: 512 },
+      },
       articleSection: doc.category?.name,
       wordCount: words,
       isAccessibleForFree: true,

@@ -159,8 +159,8 @@ export default function TeamPage() {
               {e}
             </a>
           ))}
-          <Link href="/cum-functioneaza" className="mt-2 inline-flex items-center gap-2 text-lg font-semibold text-accent hover:underline">
-            Vreți să publicați? Vedeți cum funcționează
+          <Link href="/inregistrare" className="mt-2 inline-flex items-center gap-2 text-lg font-semibold text-accent hover:underline">
+            Vreți să publicați? Creați-vă un cont de autor
             <ArrowRight className="size-5" aria-hidden />
           </Link>
         </div>

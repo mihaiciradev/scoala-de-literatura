@@ -21,10 +21,8 @@ async function currentUserOrFail() {
 }
 
 export async function createDocument(_prev: { error?: string } | undefined, formData: FormData) {
+  // Orice membru autentificat poate scrie (scriitor, corector, tehnoredactor, administrator).
   const user = await currentUserOrFail();
-  if (user.role !== "WRITER" && user.role !== "ADMIN") {
-    return { error: "Doar scriitorii pot crea documente noi." };
-  }
   const title = String(formData.get("title") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "") || null;
   if (title.length < 2) return { error: "Vă rugăm să scrieți un titlu pentru document." };

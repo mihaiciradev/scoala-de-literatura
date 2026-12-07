@@ -273,3 +273,40 @@ export async function TypesetterQueues({ user }: { user: CurrentUser }) {
     </>
   );
 }
+
+/**
+ * Pentru corectori și tehnoredactori: textele scrise chiar de ei (ciorne, returnate, trimise),
+ * sub lucrul lor obișnuit, plus butonul pentru un text nou.
+ */
+export async function MyTextsSection({ user }: { user: CurrentUser }) {
+  const docs = await listDocuments({
+    authorId: user.id,
+    status: { in: ["RETURNED", "DRAFT", "IN_REVIEW", "IN_LAYOUT"] },
+  });
+  return (
+    <>
+      <SectionHeading
+        count={docs.length}
+        hint="Pe lângă lucrul de mai sus, puteți scrie și texte proprii. Aici apar cele care nu sunt încă publicate."
+      >
+        Textele scrise de dumneavoastră
+      </SectionHeading>
+      <DocumentList
+        docs={docs}
+        showAuthor={false}
+        showNote
+        empty="Nu aveți texte proprii în lucru. Apăsați butonul de mai jos ca să începeți unul."
+      />
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link href="/panou/documente/nou" className={buttonClass("primary", "lg")}>
+          <FilePlus2 className="size-5" aria-hidden />
+          Scrie un document nou
+        </Link>
+        <Link href="/panou/documente" className="inline-flex items-center gap-2 text-lg font-semibold text-accent hover:underline">
+          Toate textele mele, inclusiv cele publicate
+          <ArrowRight className="size-5" aria-hidden />
+        </Link>
+      </div>
+    </>
+  );
+}

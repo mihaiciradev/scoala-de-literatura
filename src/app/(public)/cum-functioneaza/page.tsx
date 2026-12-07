@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -9,22 +11,28 @@ import {
   Layers,
   PenLine,
   RotateCcw,
-  UserPlus,
 } from "lucide-react";
 import { ButtonLink, StatusBadge, cn } from "@/components/ui";
 import { STATUS_EXPLANATIONS } from "@/lib/labels";
-import { SITE_NAME, jsonLd, siteUrl, socialMeta } from "@/lib/site";
+import { getCurrentUser } from "@/lib/auth";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
-const description =
-  "Cum ajunge un text pe Școala de Literatură: autorul îl scrie, corectorul îl citește, tehnoredactorul îl pregătește și îl publică pe site.";
+/**
+ * Ghid intern al redacției: se vede doar cu cont de corector, tehnoredactor sau administrator.
+ * Vizitatorii și scriitorii primesc „Pagina nu a fost găsită”; Google nu o indexează.
+ */
+async function canSeeGuide() {
+  const user = await getCurrentUser();
+  return !!user && user.role !== "WRITER";
+}
 
-export const metadata: Metadata = {
-  title: "Cum funcționează",
-  description,
-  alternates: { canonical: "/cum-functioneaza" },
-  ...socialMeta({ url: "/cum-functioneaza", title: `Cum funcționează · ${SITE_NAME}`, description }),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    // Cine nu are acces nu află nici măcar titlul paginii.
+    title: (await canSeeGuide()) ? "Cum funcționează" : "Pagina nu a fost găsită",
+    robots: { index: false, follow: false },
+  };
+}
 
 const STEPS = [
   {
@@ -63,13 +71,13 @@ const ROLES = [
   {
     icon: BookOpenCheck,
     name: "Corector",
-    text: "Membru al redacției. Citește textele primite, corectează greșelile și hotărăște dacă textul merge mai departe.",
+    text: "Membru al redacției. Citește textele primite, corectează greșelile și hotărăște dacă textul merge mai departe. Poate scrie și texte proprii.",
     how: "Rolul se primește de la redacție, după crearea contului.",
   },
   {
     icon: Layers,
     name: "Tehnoredactor",
-    text: "Membru al redacției. Face ultimele aranjări (titlu, descriere, imagini) și publică textul pe site.",
+    text: "Membru al redacției. Face ultimele aranjări (titlu, descriere, imagini) și publică textul pe site. Poate scrie și texte proprii.",
     how: "Rolul se primește de la redacție, după crearea contului.",
   },
   {
@@ -86,7 +94,7 @@ type Row = { action: string; scriitor: Cell; corector: Cell; tehnoredactor: Cell
 /** Cine poate face fiecare acțiune. `true` = da; un text = da, cu o condiție. */
 const ROWS: Row[] = [
   { action: "Citește textele publicate pe site", scriitor: true, corector: true, tehnoredactor: true, cititor: true },
-  { action: "Scrie un text nou", scriitor: true, corector: false, tehnoredactor: false, cititor: false },
+  { action: "Scrie un text nou", scriitor: true, corector: true, tehnoredactor: true, cititor: false },
   {
     action: "Modifică titlul, descrierea, categoria și textul",
     scriitor: "cât timp textul este la el",
@@ -101,12 +109,18 @@ const ROWS: Row[] = [
     tehnoredactor: "după ce preia textul",
     cititor: false,
   },
-  { action: "Trimite textul la corectură", scriitor: true, corector: false, tehnoredactor: false, cititor: false },
+  {
+    action: "Trimite textul la corectură",
+    scriitor: true,
+    corector: "doar textele proprii",
+    tehnoredactor: "doar textele proprii",
+    cititor: false,
+  },
   {
     action: "Retrage textul de la corectură",
     scriitor: "cât timp nu l-a preluat niciun corector",
-    corector: false,
-    tehnoredactor: false,
+    corector: "textele proprii, cât timp nu le-a preluat alt corector",
+    tehnoredactor: "textele proprii, cât timp nu le-a preluat niciun corector",
     cititor: false,
   },
   { action: "Preia un text pentru corectură", scriitor: false, corector: true, tehnoredactor: false, cititor: false },
@@ -143,8 +157,8 @@ const ROWS: Row[] = [
   {
     action: "Șterge un text",
     scriitor: "doar ciornele proprii",
-    corector: false,
-    tehnoredactor: false,
+    corector: "doar ciornele proprii",
+    tehnoredactor: "doar ciornele proprii",
     cititor: false,
   },
 ];
@@ -182,20 +196,19 @@ const FAQ = [
 ];
 
 export default function HowItWorksPage() {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    url: `${siteUrl()}/cum-functioneaza`,
-    mainEntity: FAQ.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
-    })),
-  };
+  // Accesul depinde de cine e autentificat, deci se verifică în timpul cererii, sub Suspense.
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+      <HowItWorksGuide />
+    </Suspense>
+  );
+}
+
+async function HowItWorksGuide() {
+  if (!(await canSeeGuide())) notFound();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
 
       <header className="mx-auto max-w-3xl text-center">
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Ghid</p>
@@ -356,13 +369,13 @@ export default function HowItWorksPage() {
       {/* 6. Îndemn */}
       <section className="mt-16 flex flex-col items-start gap-6 rounded-3xl bg-ink p-8 text-paper sm:p-12 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="font-serif text-3xl font-bold">Aveți un text pentru revistă?</h2>
-          <p className="mt-2 text-lg text-paper/80">Creați-vă un cont și trimiteți-l redacției. Durează un minut.</p>
+          <h2 className="font-serif text-3xl font-bold">Aveți și dumneavoastră un text pentru revistă?</h2>
+          <p className="mt-2 text-lg text-paper/80">Îl puteți scrie din panou, ca orice autor.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/inregistrare" size="lg" className="border-paper bg-paper text-ink hover:bg-white">
-            <UserPlus className="size-5" aria-hidden />
-            Creează cont
+          <ButtonLink href="/panou/documente/nou" size="lg" className="border-paper bg-paper text-ink hover:bg-white">
+            <PenLine className="size-5" aria-hidden />
+            Scrie un document nou
           </ButtonLink>
           <Link
             href="/echipa"

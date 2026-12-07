@@ -4,7 +4,7 @@ import { NewDocumentForm } from "@/components/new-document-form";
 import { Card, PageTitle } from "@/components/ui";
 
 export default async function NewDocumentPage() {
-  await requireUser(["WRITER"]);
+  await requireUser();
   const categories = await getCategoryOptions();
 
   return (

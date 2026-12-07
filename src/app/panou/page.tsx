@@ -3,7 +3,7 @@ import { ArrowRight, FileText, FolderTree, Users } from "lucide-react";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { EVENT_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, countLabel, formatDateTime } from "@/lib/labels";
-import { CorrectorQueues, TypesetterQueues, WriterQueues } from "@/components/queues";
+import { CorrectorQueues, MyTextsSection, TypesetterQueues, WriterQueues } from "@/components/queues";
 import { Card, HelpBox, PageTitle, SectionHeading, StatusBadge, cn } from "@/components/ui";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
@@ -39,6 +39,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/panou"
       {user.role === "WRITER" ? <WriterDashboard user={user} /> : null}
       {user.role === "CORRECTOR" ? <CorrectorQueues user={user} /> : null}
       {user.role === "TYPESETTER" ? <TypesetterQueues user={user} /> : null}
+      {user.role === "CORRECTOR" || user.role === "TYPESETTER" ? <MyTextsSection user={user} /> : null}
       {user.role === "ADMIN" ? <AdminDashboard /> : null}
     </div>
   );

@@ -60,7 +60,11 @@ const STATUSES: DocumentStatus[] = ["DRAFT", "IN_REVIEW", "RETURNED", "IN_LAYOUT
 export default async function HelpPage() {
   const user = await requireUser();
   const roles: Role[] =
-    user.role === "ADMIN" ? ["ADMIN", "WRITER", "CORRECTOR", "TYPESETTER"] : [user.role];
+    user.role === "ADMIN"
+      ? ["ADMIN", "WRITER", "CORRECTOR", "TYPESETTER"]
+      : user.role === "WRITER"
+        ? ["WRITER"]
+        : [user.role, "WRITER"];
 
   return (
     <div className="max-w-4xl space-y-8">

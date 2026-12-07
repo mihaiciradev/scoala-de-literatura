@@ -15,6 +15,7 @@ import {
   Menu,
   Layers,
   PenLine,
+  Route,
   UserCog,
   Users,
 } from "lucide-react";
@@ -29,20 +30,19 @@ function itemsFor(role: Role): { heading?: string; items: Item[] }[] {
       items: [{ href: "/panou", label: "Pagina de start", hint: "Ce aveți de făcut astăzi", icon: Home, exact: true }],
     },
   ];
-  if (role === "WRITER" || role === "ADMIN") {
-    groups.push({
-      heading: "Scris",
-      items: [
-        { href: "/panou/documente/nou", label: "Scrie un document nou", hint: "Începeți un text nou", icon: FilePlus2 },
-        {
-          href: "/panou/documente",
-          label: "Documentele mele",
-          hint: "Textele scrise de dumneavoastră",
-          icon: PenLine,
-        },
-      ],
-    });
-  }
+  // Oricine are cont poate scrie, indiferent de rol.
+  groups.push({
+    heading: "Scris",
+    items: [
+      { href: "/panou/documente/nou", label: "Scrie un document nou", hint: "Începeți un text nou", icon: FilePlus2 },
+      {
+        href: "/panou/documente",
+        label: "Documentele mele",
+        hint: "Textele scrise de dumneavoastră",
+        icon: PenLine,
+      },
+    ],
+  });
   if (role === "CORRECTOR" || role === "ADMIN") {
     groups.push({
       heading: "Corectură",
@@ -84,6 +84,9 @@ function itemsFor(role: Role): { heading?: string; items: Item[] }[] {
     items: [
       { href: "/panou/cont", label: "Contul meu", hint: "Nume și parolă", icon: UserCog },
       { href: "/panou/ajutor", label: "Ajutor", hint: "Explicații pas cu pas", icon: HelpCircle },
+      ...(role === "WRITER"
+        ? []
+        : [{ href: "/cum-functioneaza", label: "Cum funcționează", hint: "Drumul unui text și cine ce face", icon: Route }]),
       { href: "/", label: "Vezi site-ul", hint: "Pagina publică a revistei", icon: Globe, exact: true },
     ],
   });

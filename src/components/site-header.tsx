@@ -24,9 +24,6 @@ export function SiteHeader() {
             <Link href="/texte" className={navLink}>
               Toate textele
             </Link>
-            <Link href="/cum-functioneaza" className={navLink}>
-              Cum funcționează
-            </Link>
             <Link href="/echipa" className={navLink}>
               Echipa
             </Link>
@@ -142,11 +139,6 @@ export function SiteFooter() {
             <li>
               <Link href="/echipa" className={footerLink}>
                 Echipa
-              </Link>
-            </li>
-            <li>
-              <Link href="/cum-functioneaza" className={footerLink}>
-                Cum funcționează
               </Link>
             </li>
             <li>

@@ -9,7 +9,6 @@ import { cn } from "./ui";
 export const PUBLIC_LINKS = [
   { href: "/", label: "Prima pagină" },
   { href: "/texte", label: "Toate textele" },
-  { href: "/cum-functioneaza", label: "Cum funcționează" },
   { href: "/echipa", label: "Echipa" },
   { href: "/cautare", label: "Caută un text" },
 ];

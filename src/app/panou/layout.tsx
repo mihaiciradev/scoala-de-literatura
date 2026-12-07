@@ -23,7 +23,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panou">) {
     <div className="flex min-h-screen flex-col text-lg">
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/panou" className="min-w-0" aria-label="Panoul redacției, pagina de start">
+          <Link href="/" className="min-w-0" aria-label="Școala de Literatură, prima pagină a site-ului">
             <Logo subtitle="Panoul redacției" />
           </Link>
           <Suspense fallback={<div className="h-12 w-40 sm:w-72" />}>

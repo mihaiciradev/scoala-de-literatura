@@ -12,9 +12,9 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
     "Vede tot ce se întâmplă pe platformă, poate schimba rolurile utilizatorilor, poate seta parole noi și poate administra categoriile. Poate face orice acțiune asupra oricărui document.",
   WRITER: "Scrie documente (articole, poezii, recenzii etc.) și le trimite la corectură.",
   CORRECTOR:
-    "Primește documentele trimise de scriitori, le corectează și apoi le trimite fie mai departe la tehnoredactor, fie înapoi la autor cu observații.",
+    "Primește documentele trimise de scriitori, le corectează și apoi le trimite fie mai departe la tehnoredactor, fie înapoi la autor cu observații. Poate scrie și texte proprii.",
   TYPESETTER:
-    "Primește documentele corectate, face ultimele aranjări (titlu, descriere, imagini, categorie) și le publică pe site.",
+    "Primește documentele corectate, face ultimele aranjări (titlu, descriere, imagini, categorie) și le publică pe site. Poate scrie și texte proprii.",
 };
 
 export const STATUS_LABELS: Record<DocumentStatus, string> = {

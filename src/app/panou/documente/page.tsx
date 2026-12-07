@@ -5,7 +5,7 @@ import { DocumentList } from "@/components/document-list";
 import { ButtonLink, HelpBox, PageTitle } from "@/components/ui";
 
 export default async function MyDocumentsPage() {
-  const user = await requireUser(["WRITER"]);
+  const user = await requireUser();
   const docs = await listDocuments({ authorId: user.id }, 500);
 
   return (

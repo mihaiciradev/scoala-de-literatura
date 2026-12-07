@@ -51,13 +51,29 @@ export function ImageManager({
   }, [images, onImagesChange]);
 
   async function upload(file: File) {
+    // Pozele de iPhone (HEIC) nu pot fi citite de majoritatea browserelor de pe calculator.
+    // Pe Windows, browserul nu le recunoaște nici tipul, așa că ne uităm și la terminația numelui.
+    if (/\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type)) {
+      toast.error(
+        "Această fotografie este în formatul HEIC (de pe iPhone), pe care site-ul nu îl poate citi. Salvați-o ca JPG și adăugați-o din nou, sau adăugați-o direct de pe telefon.",
+        { duration: 15000 },
+      );
+      return;
+    }
     if (!file.type.startsWith("image/")) {
       toast.error("Fișierul ales nu este o imagine. Alegeți o fotografie (JPG sau PNG).");
       return;
     }
     setBusy(true);
     try {
-      const { blob, width, height } = await shrinkImage(file);
+      let shrunk: Awaited<ReturnType<typeof shrinkImage>>;
+      try {
+        shrunk = await shrinkImage(file);
+      } catch {
+        toast.error("Această imagine nu poate fi citită. Alegeți o fotografie de tip JPG sau PNG.", { duration: 15000 });
+        return;
+      }
+      const { blob, width, height } = shrunk;
       const form = new FormData();
       form.append("file", blob, file.name.replace(/\.\w+$/, "") + (blob.type === "image/png" ? ".png" : ".jpg"));
       form.append("width", String(width));

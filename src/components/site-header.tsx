@@ -93,7 +93,7 @@ const footerLink = "text-paper/85 hover:text-paper hover:underline";
 
 export function SiteFooter() {
   const conducere = REVISTA.redactie.filter((r) => ["Director", "Redactor-șef"].includes(r.functie) && r.nume.length);
-  const { contact } = REVISTA;
+  const { contact, platforma } = REVISTA;
   return (
     <footer className="mt-24 bg-ink text-paper print:hidden">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.9fr_1.2fr]">
@@ -196,10 +196,21 @@ export function SiteFooter() {
         </address>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-sm text-paper/60 sm:flex-row sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-base text-paper/60 lg:flex-row lg:flex-wrap lg:justify-between lg:gap-x-8">
           <p>© Școala de Literatură · scoala-de-literatura.ro</p>
           <p>
             Macheta revistei: {REVISTA.macheta.titlu}, {REVISTA.macheta.material}, de {REVISTA.macheta.autor}
+          </p>
+          <p>
+            Platformă web:{" "}
+            <a href={platforma.url} target="_blank" rel="noopener noreferrer" className={cn(footerLink, "font-semibold")}>
+              {platforma.nume}
+            </a>{" "}
+            (
+            <a href={platforma.firmaUrl} target="_blank" rel="noopener noreferrer" className={footerLink}>
+              {platforma.firma}
+            </a>
+            )
           </p>
         </div>
       </div>

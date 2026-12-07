@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { DocumentContent } from "@/components/document-content";
 import { DocumentGrid } from "@/components/document-card";
 import { ContentImage } from "@/components/content-image";
+import { MascotaFinal } from "@/components/mascota";
 import { ReadingProgress, ShareBar } from "@/components/article-tools";
 import { Avatar, cn } from "@/components/ui";
 import { Clock } from "lucide-react";
@@ -180,11 +181,7 @@ export default async function ArticlePage({ params }: PageProps<"/articol/[slug]
             </div>
           ) : null}
 
-          <div className="my-12 flex items-center justify-center gap-4 text-line" aria-hidden>
-            <span className="h-px w-16 bg-line" />
-            <span className="font-serif text-2xl text-accent/60">❦</span>
-            <span className="h-px w-16 bg-line" />
-          </div>
+          <MascotaFinal />
 
           <footer className="space-y-8 print:hidden">
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5">

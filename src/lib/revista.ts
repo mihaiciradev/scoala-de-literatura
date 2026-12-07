@@ -46,8 +46,16 @@ export const REVISTA = {
     rol: "Director",
   },
 
-  /** Macheta revistei (opera de pe copertă). */
+  /** Macheta revistei (opera de pe copertă). Fotografia ei, src/assets/statuie.webp, este mascota site-ului. */
   macheta: { titlu: "Clepsidra", material: "bronz", autor: "Remus Irimescu" },
+
+  /** Cine a făcut site-ul (apare în subsolul fiecărei pagini). */
+  platforma: {
+    nume: "Mihai Cîra",
+    url: "https://www.mihaic.me",
+    firma: "WebbingHUB",
+    firmaUrl: "https://www.webbinghub.io",
+  },
 
   /** Sumarul numărului curent. `categorie` = adresa categoriei de pe site, dacă există. Numele se ordonează singure alfabetic. */
   sumar: ([
@@ -102,7 +110,8 @@ export const REVISTA = {
 
   /**
    * Colectivul de redacție, în ordinea în care apare pe site (prima pagină și pagina „Echipa” folosesc aceeași listă).
-   * `conducere: true` = funcțiile de conducere, afișate mai mare. Funcțiile fără nume nu apar pe site.
+   * `conducere: true` = funcțiile de conducere, afișate mai mare. `cuDescriere: true` = pe pagina „Echipa” apare cu fișa întreagă.
+   * Funcțiile fără nume nu apar pe site.
    * În interiorul fiecărei funcții, numele se ordonează singure alfabetic.
    */
   redactie: ([
@@ -126,11 +135,15 @@ export const REVISTA = {
     { functie: "Tehnoredactor", nume: [] },
     { functie: "Grafician", nume: [] },
     { functie: "Fotograf", nume: [] },
-  ] as { functie: string; conducere?: boolean; nume: string[] }[])
+    { functie: "Platformă & tehnologie", cuDescriere: true, nume: ["Mihai Cîra"] },
+  ] as { functie: string; conducere?: boolean; cuDescriere?: boolean; nume: string[] }[])
     .filter((r) => r.nume.length)
     .map((r) => ({ ...r, nume: alfabetic(r.nume) })),
 
-  /** Ce face fiecare și unde i se poate scrie (apare pe pagina „Echipa”). Fără fotografii deocamdată. */
+  /**
+   * Ce face fiecare și unde i se poate scrie (apare pe pagina „Echipa”).
+   * Fotografiile sunt în src/assets/echipa și se leagă de nume în src/components/portret.tsx.
+   */
   persoane: {
     "Anișoara-Violeta Cîra": {
       descriere: "Conduce revista, semnează editorialul și face parte din echipa de corectori.",
@@ -152,6 +165,10 @@ export const REVISTA = {
     "Casandra Andreea Berariu": {
       descriere:
         "Ține legătura dintre autori și redacție, face parte din echipa de corectori și semnează rubrica permanentă „Proza Mirelei-Ioana Dorcescu”.",
+    },
+    "Mihai Cîra": {
+      descriere: "A construit platforma online a revistei și se ocupă de partea tehnică a site-ului.",
+      link: { text: "www.mihaic.me", url: "https://www.mihaic.me" },
     },
   } as Record<string, { descriere?: string; email?: string; link?: { text: string; url: string } }>,
 

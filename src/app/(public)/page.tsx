@@ -9,6 +9,7 @@ import { getCategoriesWithPublished, getLatestPublished } from "@/lib/queries";
 import { SITE_DESCRIPTION, SITE_LANG, SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { ColectivRedactie, EditorialSiSumar } from "@/components/revista-blocks";
+import { MascotaErou } from "@/components/mascota";
 import heroImage from "@/assets/biblioteca.webp";
 import writeImage from "@/assets/pana-si-carte.webp";
 
@@ -75,31 +76,34 @@ export default async function HomePage() {
             className="-z-10 object-cover opacity-60"
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
-          <div className="max-w-2xl px-7 py-16 text-paper sm:px-12 sm:py-24">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-paper/70">{REVISTA_LINIE}</p>
-            <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
-              Cronici, eseuri, poezie și proză
-            </h1>
-            <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
-              Locul unde se întâlnesc scriitori de înaltă ținută intelectuală pentru a forma, prin propriile modele,
-              generația de mâine. Magiștri și discipoli, scriitori consacrați și debutanți, reuniți prin viziune,
-              dragoste pentru literatură și altruism, vor publica în paginile acestei reviste articole inedite, rod al
-              seriozității, al culturii filologice și spirituale, precum și al responsabilității față de cuvântul
-              scris.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#recente" className={cn(buttonClass("secondary", "lg"), "border-paper bg-paper text-ink hover:bg-white")}>
-                Citește cele mai noi texte
-                <ArrowRight className="size-5" aria-hidden />
-              </a>
-              <Link
-                href="/inregistrare"
-                className={cn(buttonClass("secondary", "lg"), "border-paper/40 bg-transparent text-paper hover:bg-white/10")}
-              >
-                <PenLine className="size-5" aria-hidden />
-                Scrie pentru revistă
-              </Link>
+          <div className="grid md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,42rem)_1fr]">
+            <div className="px-7 pt-16 pb-10 text-paper sm:px-12 sm:pt-24 md:pr-4 md:pb-20 lg:pb-24">
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-paper/70">{REVISTA_LINIE}</p>
+              <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.1] text-balance sm:text-6xl">
+                Cronici, eseuri, poezie și proză
+              </h1>
+              <p className="mt-5 text-xl leading-relaxed text-paper/85 text-pretty">
+                Locul unde se întâlnesc scriitori de înaltă ținută intelectuală pentru a forma, prin propriile modele,
+                generația de mâine. Magiștri și discipoli, scriitori consacrați și debutanți, reuniți prin viziune,
+                dragoste pentru literatură și altruism, vor publica în paginile acestei reviste articole inedite, rod al
+                seriozității, al culturii filologice și spirituale, precum și al responsabilității față de cuvântul
+                scris.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#recente" className={cn(buttonClass("secondary", "lg"), "border-paper bg-paper text-ink hover:bg-white")}>
+                  Citește cele mai noi texte
+                  <ArrowRight className="size-5" aria-hidden />
+                </a>
+                <Link
+                  href="/inregistrare"
+                  className={cn(buttonClass("secondary", "lg"), "border-paper/40 bg-transparent text-paper hover:bg-white/10")}
+                >
+                  <PenLine className="size-5" aria-hidden />
+                  Scrie pentru revistă
+                </Link>
+              </div>
             </div>
+            <MascotaErou className="isolate px-7 md:pl-0 md:pr-10 md:pt-12 lg:pr-12" />
           </div>
         </div>
       </section>

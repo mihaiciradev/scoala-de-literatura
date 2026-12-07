@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Mail, MapPin } from "lucide-react";
-import { Avatar } from "@/components/ui";
+import { Portret } from "@/components/portret";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
 
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   openGraph: { url: "/echipa", title: `Echipa · ${SITE_NAME}`, description },
 };
 
+const legatura =
+  "inline-flex items-center gap-2 text-lg font-semibold text-accent-dark underline decoration-accent/40 underline-offset-4 hover:decoration-accent";
+
 export default function TeamPage() {
   const { contact, persoane } = REVISTA;
   const structuredData = {
@@ -33,14 +36,14 @@ export default function TeamPage() {
         r.nume.map((nume) => ({
           "@type": "OrganizationRole",
           roleName: r.functie,
-          member: { "@type": "Person", name: nume },
+          member: { "@type": "Person", name: nume, ...(persoane[nume]?.link ? { sameAs: persoane[nume].link?.url } : {}) },
         })),
       ),
     },
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
+    <div className="mx-auto max-w-5xl px-4 py-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       <header className="mx-auto max-w-3xl text-center">
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">{REVISTA_LINIE}</p>
@@ -50,48 +53,49 @@ export default function TeamPage() {
         </p>
       </header>
 
-      <div className="mt-14 space-y-12">
-        {REVISTA.redactie.map((r) => (
-          <section key={r.functie} aria-labelledby={`functie-${r.functie}`}>
+      <div className="mt-16 space-y-16">
+        {REVISTA.redactie.map((r, idx) => (
+          <section key={r.functie} aria-labelledby={`functie-${idx}`}>
             <h2
-              id={`functie-${r.functie}`}
+              id={`functie-${idx}`}
               className="flex items-center gap-4 text-base font-bold uppercase tracking-[0.18em] text-accent"
             >
               {r.functie}
               <span className="h-px flex-1 bg-line" aria-hidden />
             </h2>
 
-            {r.conducere ? (
-              <ul className="mt-5 space-y-4">
-                {r.nume.map((nume) => {
+            {r.conducere || r.cuDescriere ? (
+              <ul className="mt-6 space-y-6">
+                {r.nume.map((nume, i) => {
                   const p = persoane[nume];
                   return (
                     <li
                       key={nume}
-                      className="flex flex-col gap-5 rounded-3xl border border-line bg-white p-6 shadow-sm sm:flex-row sm:items-start sm:p-8"
+                      className="grid gap-6 overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-sm sm:grid-cols-[12rem_1fr] sm:items-center sm:gap-9 sm:p-6 lg:grid-cols-[15rem_1fr]"
                     >
-                      <Avatar name={nume} className="size-20 text-3xl" />
-                      <div className="min-w-0">
-                        <h3 className="font-serif text-2xl font-bold sm:text-3xl">{nume}</h3>
-                        {p?.descriere ? <p className="mt-2 text-lg leading-relaxed text-ink-soft">{p.descriere}</p> : null}
+                      <Portret
+                        nume={nume}
+                        alt={nume}
+                        sizes="(max-width: 640px) 90vw, 240px"
+                        preload={idx === 0 && i === 0}
+                        className="aspect-square w-full max-w-72 rounded-2xl shadow-sm ring-1 ring-black/5 sm:max-w-none"
+                        initialeClass="text-6xl"
+                      />
+                      <div className="min-w-0 pb-2 sm:py-2 sm:pr-4">
+                        <h3 className="font-serif text-3xl font-bold leading-tight sm:text-4xl">{nume}</h3>
+                        {p?.descriere ? (
+                          <p className="mt-4 text-lg leading-relaxed text-ink-soft text-pretty">{p.descriere}</p>
+                        ) : null}
                         {p?.email || p?.link ? (
-                          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                          <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
                             {p.email ? (
-                              <a
-                                href={`mailto:${p.email}`}
-                                className="inline-flex items-center gap-2 break-all text-lg font-semibold text-accent hover:underline"
-                              >
+                              <a href={`mailto:${p.email}`} className={`${legatura} break-all`}>
                                 <Mail className="size-5 shrink-0" aria-hidden />
                                 {p.email}
                               </a>
                             ) : null}
                             {p.link ? (
-                              <a
-                                href={p.link.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 text-lg font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
-                              >
+                              <a href={p.link.url} target="_blank" rel="noopener noreferrer" className={legatura}>
                                 <ExternalLink className="size-5 shrink-0" aria-hidden />
                                 {p.link.text}
                                 <span className="sr-only"> (se deschide într-o filă nouă)</span>
@@ -105,11 +109,17 @@ export default function TeamPage() {
                 })}
               </ul>
             ) : (
-              <ul className="mt-5 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
+              <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
                 {r.nume.map((nume) => (
-                  <li key={nume} className="flex items-center gap-4 px-6 py-4 sm:px-8">
-                    <Avatar name={nume} />
-                    <span className="font-serif text-xl font-semibold">{nume}</span>
+                  <li key={nume}>
+                    <Portret
+                      nume={nume}
+                      alt={nume}
+                      sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
+                      className="aspect-square w-full rounded-2xl shadow-sm ring-1 ring-black/5"
+                      initialeClass="text-5xl"
+                    />
+                    <p className="mt-3 font-serif text-xl font-semibold leading-snug">{nume}</p>
                   </li>
                 ))}
               </ul>
@@ -118,7 +128,7 @@ export default function TeamPage() {
         ))}
       </div>
 
-      <section className="mt-16 grid gap-6 rounded-3xl bg-accent-soft p-8 sm:p-10 lg:grid-cols-2" aria-labelledby="contact-titlu">
+      <section className="mt-20 grid gap-6 rounded-3xl bg-accent-soft p-8 sm:p-10 lg:grid-cols-2" aria-labelledby="contact-titlu">
         <div>
           <h2 id="contact-titlu" className="font-serif text-3xl font-bold">
             Scrieți-ne

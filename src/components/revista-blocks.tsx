@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Quote, Users } from "lucide-react";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
-import { Avatar, cn } from "./ui";
+import { cn } from "./ui";
+import { Portret } from "./portret";
 import { CuvantDeDeschidere, DespreNoiLink, TextCuItalice } from "./cuvant-de-deschidere";
 
 /** Cuvântul de deschidere al directorului și sumarul numărului curent, unul lângă altul. */
@@ -34,7 +35,7 @@ export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<str
         </p>
         <div className="mt-auto pt-8">
           <div className="flex items-center gap-3 border-t border-line pt-6">
-            <Avatar name={editorial.autor} />
+            <Portret nume={editorial.autor} className="size-16 rounded-full ring-2 ring-white shadow-sm" sizes="64px" />
             <p className="leading-tight">
               <span className="block font-serif text-lg font-bold">{editorial.autor}</span>
               <span className="text-base text-muted">{editorial.rol}</span>
@@ -128,14 +129,23 @@ export function ColectivRedactie() {
         <dl className="divide-y divide-line rounded-3xl border border-line bg-white px-7 shadow-sm sm:px-9">
           {functii.map((r) => (
             <div key={r.functie} className="grid gap-x-8 gap-y-1.5 py-5 sm:grid-cols-[13rem_1fr]">
-              <dt className="pt-1 text-sm font-bold uppercase tracking-[0.14em] text-muted">{r.functie}</dt>
+              <dt className="pt-3 text-sm font-bold uppercase tracking-[0.14em] text-muted">{r.functie}</dt>
               <dd>
-                <ul className="space-y-1">
+                <ul className="space-y-2.5">
                   {r.nume.map((n) => (
                     <li
                       key={n}
-                      className={cn("font-serif font-semibold leading-snug", r.conducere ? "text-xl" : "text-lg")}
+                      className={cn(
+                        "flex items-center gap-3 font-serif font-semibold leading-snug",
+                        r.conducere ? "text-xl" : "text-lg",
+                      )}
                     >
+                      <Portret
+                        nume={n}
+                        className={cn("rounded-full", r.conducere ? "size-12" : "size-10")}
+                        initialeClass={r.conducere ? "text-base" : "text-sm"}
+                        sizes="48px"
+                      />
                       {n}
                     </li>
                   ))}

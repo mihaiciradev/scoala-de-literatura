@@ -40,6 +40,7 @@ model User {
   correctedDocs     Document[]      @relation("DocumentCorrector")
   typesetDocs       Document[]      @relation("DocumentTypesetter")
   events            DocumentEvent[]
+  versions          DocumentVersion[]
 }
 
 model Session {
@@ -88,8 +89,9 @@ model Document {
   typesetterId String?
   typesetter   User?   @relation("DocumentTypesetter", fields: [typesetterId], references: [id], onDelete: SetNull)
 
-  images DocumentImage[]
-  events DocumentEvent[]
+  images   DocumentImage[]
+  events   DocumentEvent[]
+  versions DocumentVersion[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -143,4 +145,29 @@ model DocumentEvent {
   createdAt  DateTime       @default(now())
 
   @@index([documentId])
+}
+
+/// Copii ale textului, ca să nu se piardă nimic. Se păstrează automat:
+/// - starea textului înainte să fie modificat (cel mult o dată la 10 minute, sau imediat când scrie altcineva);
+/// - ce a încercat cineva să salveze dintr-o fereastră veche ("conflict"), în loc să scrie peste textul mai nou;
+/// - starea textului înainte ca administratorul să readucă o versiune veche.
+model DocumentVersion {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  title      String
+  excerpt    String?
+  content    Json
+  categoryId String?
+  /// "before_edit" | "conflict" | "before_restore"
+  reason     String
+  /// Fereastra (fila din browser) din care a venit o copie „conflict”: încercările repetate din aceeași
+  /// fereastră actualizează aceeași copie, iar fiecare altă fereastră își are copia ei.
+  windowId   String?
+  /// Cine a făcut modificarea care a dus la păstrarea copiei.
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([documentId, createdAt])
 }

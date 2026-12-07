@@ -57,6 +57,7 @@ export const EVENT_LABELS: Record<string, string> = {
   return_to_review: "a trimis documentul înapoi la corectură",
   publish: "a publicat documentul pe site",
   unpublish: "a retras documentul de pe site",
+  restore_version: "a readus o versiune mai veche a textului",
 };
 
 const dateFmt = new Intl.DateTimeFormat("ro-RO", {

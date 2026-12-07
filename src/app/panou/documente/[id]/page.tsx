@@ -8,6 +8,7 @@ import { parseBlocks } from "@/lib/content";
 import { allowedActions, canEdit, canView } from "@/lib/permissions";
 import { EVENT_LABELS, formatDateTime } from "@/lib/labels";
 import { DocumentWorkspace } from "@/components/editor/document-workspace";
+import { VersionHistory } from "@/components/editor/version-history";
 import { Avatar, HelpBox, StatusBadge, cn } from "@/components/ui";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
@@ -47,7 +48,17 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     );
   }
 
-  const categories = await getCategoryOptions();
+  const [categories, versions] = await Promise.all([
+    getCategoryOptions(),
+    user.role === "ADMIN"
+      ? db.documentVersion.findMany({
+          where: { documentId: doc.id },
+          orderBy: { createdAt: "desc" },
+          take: 60,
+          include: { user: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
+  ]);
   const editable = canEdit(user, doc);
   const actions = allowedActions(user, doc);
   const lastNote = doc.events.find((e) => e.note);
@@ -118,12 +129,28 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           blocks: parseBlocks(doc.content),
           images: doc.images.map((i) => ({ id: i.id, url: i.url, caption: i.caption })),
           publicUrl: doc.status === "PUBLISHED" && doc.slug ? `/articol/${doc.slug}` : null,
+          updatedAt: doc.updatedAt.toISOString(),
         }}
         categories={categories}
         editable={editable}
         actions={actions}
         noActionsText="În acest moment nu aveți nicio acțiune de făcut pentru acest document. Îl puteți doar citi."
       />
+
+      {user.role === "ADMIN" ? (
+        <VersionHistory
+          canRestore={editable}
+          versions={versions.map((v) => ({
+            id: v.id,
+            title: v.title,
+            excerpt: v.excerpt,
+            blocks: parseBlocks(v.content),
+            reason: v.reason,
+            userName: v.user?.name ?? null,
+            when: formatDateTime(v.createdAt),
+          }))}
+        />
+      ) : null}
 
       <section className="mt-14" aria-labelledby="istoric-titlu">
         <h2 id="istoric-titlu" className="font-serif text-2xl font-bold">

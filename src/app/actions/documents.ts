@@ -49,7 +49,50 @@ export type SavePayload = {
   blocks: Block[];
 };
 
-export async function saveDocument(id: string, payload: SavePayload): Promise<ActionResult> {
+export type SaveResult = { ok: true; updatedAt: string } | { ok: false; error: string; conflict?: boolean };
+
+/** Cât de des păstrăm o copie a textului cât timp aceeași persoană scrie continuu. */
+const VERSION_EVERY_MS = 10 * 60 * 1000;
+
+const CONFLICT_ERROR =
+  "Acest text a fost modificat între timp în altă fereastră sau de altă persoană. Ca să nu scriem peste acele modificări, salvarea s-a oprit.";
+
+class SaveConflict extends Error {}
+
+type DocFields = { title: string; excerpt: string | null; categoryId: string | null; content: Block[] };
+
+/**
+ * Ce s-a încercat să se salveze dintr-o fereastră veche nu se aruncă: se păstrează ca o copie
+ * („conflict”), pe care administratorul o poate readuce. Încercările repetate din aceeași fereastră
+ * actualizează aceeași copie în loc să facă zeci de copii; fiecare altă fereastră își are copia ei.
+ */
+async function keepConflictCopy(documentId: string, userId: string, windowId: string, fields: DocFields) {
+  const data = { ...fields, content: fields.content as Prisma.InputJsonValue };
+  const recent = await db.documentVersion.findFirst({
+    where: { documentId, userId, windowId, reason: "conflict" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (recent) {
+    await db.documentVersion.update({ where: { id: recent.id }, data: { ...data, createdAt: new Date() } });
+  } else {
+    await db.documentVersion.create({ data: { ...data, documentId, userId, windowId, reason: "conflict" } });
+  }
+}
+
+/**
+ * Salvează textul. `baseUpdatedAt` = momentul ultimei salvări pe care o cunoaște fereastra;
+ * `windowId` = un cod la întâmplare al ferestrei (filei) din care se salvează.
+ * Dacă între timp documentul a fost modificat în altă parte, NU scriem peste: păstrăm încercarea
+ * ca o copie și îi spunem utilizatorului să reîncarce pagina.
+ * Înainte de modificare, păstrăm o copie a textului vechi (vezi DocumentVersion).
+ */
+export async function saveDocument(
+  id: string,
+  payload: SavePayload,
+  baseUpdatedAt: string,
+  windowId: string,
+): Promise<SaveResult> {
   const user = await currentUserOrFail();
   const doc = await db.document.findUnique({ where: { id } });
   if (!doc) return { ok: false, error: "Documentul nu mai există." };
@@ -67,16 +110,110 @@ export async function saveDocument(id: string, payload: SavePayload): Promise<Ac
     if (!exists) return { ok: false, error: "Categoria aleasă nu mai există. Alegeți alta." };
   }
 
-  await db.document.update({
-    where: { id },
-    data: {
-      title: title.slice(0, 300),
-      excerpt: payload.excerpt.trim().slice(0, 600) || null,
-      categoryId: payload.categoryId || null,
-      content: parseBlocks(payload.blocks),
-    },
+  const next: DocFields = {
+    title: title.slice(0, 300),
+    excerpt: payload.excerpt.trim().slice(0, 600) || null,
+    categoryId: payload.categoryId || null,
+    content: parseBlocks(payload.blocks),
+  };
+
+  const base = new Date(baseUpdatedAt);
+  if (Number.isNaN(base.getTime()) || base.getTime() !== doc.updatedAt.getTime()) {
+    await keepConflictCopy(id, user.id, windowId.slice(0, 64), next);
+    return { ok: false, conflict: true, error: CONFLICT_ERROR };
+  }
+
+  const changed =
+    doc.title !== next.title ||
+    (doc.excerpt ?? null) !== next.excerpt ||
+    (doc.categoryId ?? null) !== next.categoryId ||
+    JSON.stringify(parseBlocks(doc.content)) !== JSON.stringify(next.content);
+
+  const now = new Date();
+  try {
+    await db.$transaction(async (tx) => {
+      if (changed) {
+        const last = await tx.documentVersion.findFirst({
+          where: { documentId: id, reason: { not: "conflict" } },
+          orderBy: { createdAt: "desc" },
+          select: { createdAt: true, userId: true },
+        });
+        if (!last || last.userId !== user.id || now.getTime() - last.createdAt.getTime() > VERSION_EVERY_MS) {
+          await tx.documentVersion.create({
+            data: {
+              documentId: id,
+              title: doc.title,
+              excerpt: doc.excerpt,
+              categoryId: doc.categoryId,
+              content: (doc.content ?? []) as Prisma.InputJsonValue,
+              reason: "before_edit",
+              userId: user.id,
+            },
+          });
+        }
+      }
+      // Scriem doar dacă documentul este exact cel pe care l-am citit mai sus.
+      const updated = await tx.document.updateMany({
+        where: { id, updatedAt: doc.updatedAt },
+        data: { ...next, content: next.content as Prisma.InputJsonValue, updatedAt: now },
+      });
+      if (updated.count === 0) throw new SaveConflict();
+    });
+  } catch (err) {
+    if (!(err instanceof SaveConflict)) throw err;
+    await keepConflictCopy(id, user.id, windowId.slice(0, 64), next);
+    return { ok: false, conflict: true, error: CONFLICT_ERROR };
+  }
+  return { ok: true, updatedAt: now.toISOString() };
+}
+
+/**
+ * Administratorul readuce o versiune veche a textului. Textul de acum se păstrează și el ca o copie,
+ * deci readucerea poate fi oricând anulată, readucând copia aceea.
+ */
+export async function restoreVersion(versionId: string): Promise<ActionResult> {
+  const user = await currentUserOrFail();
+  if (user.role !== "ADMIN") return { ok: false, error: "Doar administratorul poate readuce o versiune veche." };
+  const version = await db.documentVersion.findUnique({ where: { id: versionId }, include: { document: true } });
+  if (!version) return { ok: false, error: "Versiunea nu mai există. Reîncărcați pagina." };
+  const doc = version.document;
+  if (!canEdit(user, doc)) {
+    return {
+      ok: false,
+      error: "Textul este publicat pe site. Retrageți-l mai întâi de pe site, apoi readuceți versiunea.",
+    };
+  }
+  const category = version.categoryId
+    ? await db.category.findUnique({ where: { id: version.categoryId }, select: { id: true } })
+    : null;
+
+  await db.$transaction(async (tx) => {
+    await tx.documentVersion.create({
+      data: {
+        documentId: doc.id,
+        title: doc.title,
+        excerpt: doc.excerpt,
+        categoryId: doc.categoryId,
+        content: (doc.content ?? []) as Prisma.InputJsonValue,
+        reason: "before_restore",
+        userId: user.id,
+      },
+    });
+    await tx.document.update({
+      where: { id: doc.id },
+      data: {
+        title: version.title,
+        excerpt: version.excerpt,
+        categoryId: category ? category.id : doc.categoryId,
+        content: (version.content ?? []) as Prisma.InputJsonValue,
+      },
+    });
+    await tx.documentEvent.create({ data: { documentId: doc.id, userId: user.id, action: "restore_version" } });
   });
-  return { ok: true, message: "Modificările au fost salvate." };
+  return {
+    ok: true,
+    message: "Versiunea a fost readusă. Textul de dinainte a fost păstrat și el, în lista de versiuni.",
+  };
 }
 
 async function uniqueSlug(title: string, currentId: string) {

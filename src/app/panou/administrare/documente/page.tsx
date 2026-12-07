@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { listDocuments } from "@/lib/panel-queries";
 import { STATUS_LABELS } from "@/lib/labels";
 import { DocumentList } from "@/components/document-list";
-import { Button, HelpBox, PageTitle, cn, inputClass } from "@/components/ui";
+import { Download, ShieldCheck } from "lucide-react";
+import { Button, HelpBox, PageTitle, buttonClass, cn, inputClass } from "@/components/ui";
 import type { DocumentStatus } from "@/generated/prisma/enums";
 
 const STATUSES: DocumentStatus[] = ["DRAFT", "IN_REVIEW", "RETURNED", "IN_LAYOUT", "PUBLISHED"];
@@ -75,7 +76,49 @@ export default async function AllDocumentsPage({ searchParams }: PageProps<"/pan
       </div>
 
       <DocumentList docs={docs} showNote empty="Nu a fost găsit niciun document." />
+
+      <BackupBox />
     </div>
+  );
+}
+
+/** Descărcarea unei copii de siguranță cu toate textele (doar citește, nu schimbă nimic). */
+function BackupBox() {
+  return (
+    <section
+      className="mt-14 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-5 sm:p-7"
+      aria-labelledby="copie-titlu"
+    >
+      <h2 id="copie-titlu" className="flex items-center gap-3 font-serif text-2xl font-bold">
+        <ShieldCheck className="size-6 text-emerald-700" aria-hidden />
+        Copie de siguranță
+      </h2>
+      <p className="mt-2 text-lg text-ink-soft">
+        Descărcați pe calculator o copie a tuturor textelor, din toate etapele. Descărcarea nu schimbă nimic pe site.
+        Vă recomandăm să o faceți din când în când, de exemplu o dată pe lună, și înainte de schimbări mari.
+      </p>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <div>
+          <a href="/api/administrare/copie-de-siguranta?format=html" className={cn(buttonClass("primary", "lg"), "w-full")}>
+            <Download className="size-5" aria-hidden />
+            Descarcă textele, de citit
+          </a>
+          <p className="mt-2 text-base text-ink-soft">
+            Un fișier care se deschide în browser sau în Word. Conține titlul, autorul și textul fiecărui document.
+          </p>
+        </div>
+        <div>
+          <a href="/api/administrare/copie-de-siguranta?format=json" className={cn(buttonClass("secondary", "lg"), "w-full")}>
+            <Download className="size-5" aria-hidden />
+            Descarcă copia completă
+          </a>
+          <p className="mt-2 text-base text-ink-soft">
+            Copia tehnică, cu tot ce trebuie ca site-ul să poată fi refăcut: texte, versiuni, istoric, categorii și
+            conturi (fără parole). Păstrați-o într-un loc sigur.
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 

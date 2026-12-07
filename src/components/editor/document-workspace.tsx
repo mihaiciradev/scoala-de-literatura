@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, CloudUpload, ExternalLink, Eye, PencilLine, Save, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudUpload, ExternalLink, Eye, PencilLine, RotateCw, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { runWorkflowAction, saveDocument } from "@/app/actions/documents";
 import { wordCount, type Block } from "@/lib/content";
@@ -22,6 +22,8 @@ export type WorkspaceDoc = {
   blocks: Block[];
   images: EditorImage[];
   publicUrl: string | null;
+  /** Momentul ultimei salvări cunoscute (ISO). Salvarea refuză să scrie peste o versiune mai nouă. */
+  updatedAt: string;
 };
 
 /** Cât așteptăm după ultima apăsare de tastă înainte de salvarea automată. */
@@ -58,6 +60,12 @@ export function DocumentWorkspace({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  // Versiunea de pe server peste care avem voie să scriem; se actualizează după fiecare salvare reușită.
+  const baseRef = useRef(doc.updatedAt);
+  const leavingRef = useRef(false);
+  // Un cod al acestei ferestre, ca o eventuală copie „conflict” să nu o suprascrie pe a altei ferestre.
+  const [windowId] = useState(() => crypto.randomUUID());
   const dirty = version !== savedVersion;
 
   const mark =
@@ -72,24 +80,27 @@ export function DocumentWorkspace({
     async (silent: boolean): Promise<boolean> => {
       const v = versionRef.current;
       setSaving(true);
-      const res = await saveDocument(doc.id, { title, excerpt, categoryId, blocks }).catch(() => ({
+      const res = await saveDocument(doc.id, { title, excerpt, categoryId, blocks }, baseRef.current, windowId).catch(() => ({
         ok: false as const,
         error: "Nu s-a putut salva. Verificați conexiunea la internet.",
+        conflict: false,
       }));
       setSaving(false);
       if (!res.ok) {
+        if (res.conflict) setConflict(true);
         setSaveError(res.error);
         setFailedVersion(v);
         if (!silent) toast.error(res.error);
         return false;
       }
+      baseRef.current = res.updatedAt;
       setSaveError(null);
       setFailedVersion(null);
       setSavedVersion(v);
       setSavedAt(new Date());
       return true;
     },
-    [doc.id, title, excerpt, categoryId, blocks],
+    [doc.id, title, excerpt, categoryId, blocks, windowId],
   );
 
   const onSaveClick = useCallback(async () => {
@@ -106,7 +117,7 @@ export function DocumentWorkspace({
   // Avertizare la părăsirea paginii cu modificări nesalvate + Ctrl+S
   useEffect(() => {
     const beforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
+      if (dirty && !leavingRef.current) e.preventDefault();
     };
     const keydown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && editable) {
@@ -134,9 +145,17 @@ export function DocumentWorkspace({
 
   const words = wordCount(blocks);
 
+  // Ce s-a scris aici a fost deja păstrat pe server ca o copie, deci pagina se poate reîncărca fără grijă.
+  const reload = async () => {
+    if (dirty) await save(true);
+    leavingRef.current = true;
+    window.location.reload();
+  };
+
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
+        {conflict ? <ConflictBox onReload={() => void reload()} /> : null}
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
           <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
             <PencilLine className="size-5" aria-hidden />
@@ -305,6 +324,38 @@ export function DocumentWorkspace({
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Apare când textul a fost modificat în altă parte între timp. Explică ce s-a întâmplat și că nu s-a pierdut nimic. */
+function ConflictBox({ onReload }: { onReload: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Când apare, o aducem în fața ochilor, oriunde s-ar afla utilizatorul în pagină.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
+  return (
+    <div ref={ref} className="scroll-mt-28 rounded-2xl border-2 border-red-300 bg-red-50 p-5 text-red-950 sm:p-6" role="alert">
+      <p className="flex items-start gap-3 font-serif text-2xl font-bold">
+        <AlertTriangle className="mt-1 size-6 shrink-0" aria-hidden />
+        Textul a fost modificat în altă parte
+      </p>
+      <div className="mt-3 space-y-2 text-lg leading-relaxed">
+        <p>
+          Între timp, acest text a fost schimbat în altă fereastră, pe alt dispozitiv sau de altă persoană. Ca să nu
+          scriem peste acele schimbări, <strong>salvarea s-a oprit</strong>.
+        </p>
+        <p>
+          <strong>Nu s-a pierdut nimic.</strong> Ce ați scris în această fereastră a fost păstrat ca o copie separată, pe
+          care administratorul o poate readuce oricând.
+        </p>
+        <p>Apăsați butonul de mai jos ca să vedeți textul cel mai nou și să continuați de acolo.</p>
+      </div>
+      <Button size="lg" className="mt-5" onClick={onReload}>
+        <RotateCw className="size-5" aria-hidden />
+        Reîncarcă pagina
+      </Button>
     </div>
   );
 }

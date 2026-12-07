@@ -139,6 +139,7 @@ export const REVISTA = {
     "Eugen Dorcescu": {
       descriere:
         "Mentorul Școlii de literatură „Eugen Dorcescu-80”. Primul număr al revistei îi este dedicat, la împlinirea vârstei de 85 de ani.",
+      link: { text: "Pagina Wikipedia", url: "https://ro.wikipedia.org/wiki/Eugen_Dorcescu" },
     },
     "Mirela-Ioana Dorcescu": {
       descriere: "Semnează rubrica permanentă „Semiotica literară” și cronică literară.",
@@ -152,7 +153,7 @@ export const REVISTA = {
       descriere:
         "Ține legătura dintre autori și redacție, face parte din echipa de corectori și semnează rubrica permanentă „Proza Mirelei-Ioana Dorcescu”.",
     },
-  } as Record<string, { descriere?: string; email?: string }>,
+  } as Record<string, { descriere?: string; email?: string; link?: { text: string; url: string } }>,
 
   contact: {
     adresa: "Gh. Lazăr nr. 34, et. 7, ap. 62",

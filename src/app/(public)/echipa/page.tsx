@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ExternalLink, Mail, MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { SITE_NAME, jsonLd, siteUrl } from "@/lib/site";
@@ -74,14 +74,30 @@ export default function TeamPage() {
                       <div className="min-w-0">
                         <h3 className="font-serif text-2xl font-bold sm:text-3xl">{nume}</h3>
                         {p?.descriere ? <p className="mt-2 text-lg leading-relaxed text-ink-soft">{p.descriere}</p> : null}
-                        {p?.email ? (
-                          <a
-                            href={`mailto:${p.email}`}
-                            className="mt-4 inline-flex items-center gap-2 break-all text-lg font-semibold text-accent hover:underline"
-                          >
-                            <Mail className="size-5 shrink-0" aria-hidden />
-                            {p.email}
-                          </a>
+                        {p?.email || p?.link ? (
+                          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                            {p.email ? (
+                              <a
+                                href={`mailto:${p.email}`}
+                                className="inline-flex items-center gap-2 break-all text-lg font-semibold text-accent hover:underline"
+                              >
+                                <Mail className="size-5 shrink-0" aria-hidden />
+                                {p.email}
+                              </a>
+                            ) : null}
+                            {p.link ? (
+                              <a
+                                href={p.link.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 text-lg font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+                              >
+                                <ExternalLink className="size-5 shrink-0" aria-hidden />
+                                {p.link.text}
+                                <span className="sr-only"> (se deschide într-o filă nouă)</span>
+                              </a>
+                            ) : null}
+                          </div>
                         ) : null}
                       </div>
                     </li>

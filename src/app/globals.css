@@ -175,3 +175,77 @@ html:has(dialog[open]) {
   color: var(--color-ink-soft);
   margin: 1.4em 0 0.5em;
 }
+
+/* ── Prezentarea (/prezentare): intrări animate, ca într-un PowerPoint ── */
+@keyframes pz-slide {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pz-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pz-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pz-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pz-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pz-slide {
+    animation: pz-slide 0.5s ease-out both;
+  }
+  .pz-up {
+    animation: pz-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 110ms + 120ms);
+  }
+  .pz-pop {
+    animation: pz-pop 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 110ms + 120ms);
+  }
+  .pz-draw {
+    transform-origin: left center;
+    animation: pz-draw 0.6s ease-out both;
+    animation-delay: calc(var(--d, 0) * 110ms + 120ms);
+  }
+  .pz-float {
+    animation: pz-float 6s ease-in-out infinite;
+  }
+}

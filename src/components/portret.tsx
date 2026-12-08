@@ -8,6 +8,7 @@ import cristinaDiaconita from "@/assets/echipa/cristina_diaconita.jpeg";
 import eugen from "@/assets/echipa/eugen.jpeg";
 import mariana from "@/assets/echipa/marina.jpeg";
 import marianaPaslea from "@/assets/echipa/mariana_paslea.jpeg";
+import marioaraRus from "@/assets/echipa/marioara_rus.png";
 import mihaiCira from "@/assets/echipa/mihai_cira.png";
 import mirelaDorcescu from "@/assets/echipa/mirela_dorcescu.jpeg";
 import monicaCondan from "@/assets/echipa/monica_condan.jpeg";
@@ -27,6 +28,7 @@ const FOTOGRAFII: Record<string, { src: StaticImageData; apropiere?: string }> =
   "Eugen Dorcescu": { src: eugen, apropiere: "scale-[1.35] origin-[45%_12%]" },
   "Mariana Anghel": { src: mariana },
   "Mariana Pâșlea": { src: marianaPaslea, apropiere: "object-[center_30%]" },
+  "Marioara Rus": { src: marioaraRus },
   "Mihai Cîra": { src: mihaiCira },
   "Mirela-Ioana Dorcescu": { src: mirelaDorcescu },
   "Monica M. Condan": { src: monicaCondan, apropiere: "scale-[1.4] origin-[35%_18%]" },

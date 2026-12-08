@@ -28,6 +28,21 @@ html {
   }
 }
 
+/*
+ * Pe telefon, la fiecare literă browserul aduce cursorul în zona vizibilă.
+ * Cu derulare lină, pagina fuge departe de locul în care se scrie.
+ * Bara fixă de salvare, mutată de tastatură, face același lucru: dispare cât se scrie.
+ */
+@media (hover: none) and (pointer: coarse) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  body:has(textarea:focus, input:focus, select:focus) .mobile-save-bar {
+    display: none;
+  }
+}
+
 body {
   font-family: var(--font-ui), system-ui, sans-serif;
   text-rendering: optimizeLegibility;

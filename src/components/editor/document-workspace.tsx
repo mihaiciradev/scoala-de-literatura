@@ -314,7 +314,7 @@ export function DocumentWorkspace({
 
       {/* Pe ecrane mai mici: bara de salvare stă mereu jos, la îndemână */}
       {editable ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur xl:hidden">
+        <div className="mobile-save-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur xl:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <SaveStatus state={saveState} />
             <Button onClick={() => void onSaveClick()} disabled={saving || !dirty} className="shrink-0 px-4">

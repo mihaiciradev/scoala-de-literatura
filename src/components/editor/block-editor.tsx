@@ -20,8 +20,19 @@ function AutoTextarea({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + 4}px`;
+    // Înălțimea se măsoară pe o copie, nu pe câmpul în care se scrie.
+    // Altfel câmpul se face o clipă de un rând, iar pe telefon pagina sare după cursor.
+    const mirror = document.createElement("textarea");
+    mirror.value = el.value;
+    mirror.rows = 1;
+    mirror.tabIndex = -1;
+    mirror.setAttribute("aria-hidden", "true");
+    mirror.className = el.className;
+    mirror.style.cssText = `position:fixed;left:-9999px;top:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;width:${el.getBoundingClientRect().width}px`;
+    document.body.appendChild(mirror);
+    const next = `${mirror.scrollHeight + 4}px`;
+    mirror.remove();
+    if (el.style.height !== next) el.style.height = next;
   }, [value]);
   return (
     <textarea
@@ -72,8 +83,8 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (
     focusNext.current = null;
     const el = refs.current.get(id);
     if (el) {
-      el.focus();
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   });
   const setFocusId = (id: string) => {

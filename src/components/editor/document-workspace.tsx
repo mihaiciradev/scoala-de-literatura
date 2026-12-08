@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { runWorkflowAction, saveDocument } from "@/app/actions/documents";
+import { saveDocumentRequest, workflowActionRequest } from "@/lib/document-api";
 import { wordCount, type Block } from "@/lib/content";
 import type { WorkflowAction } from "@/lib/permissions";
 import { DocumentContent } from "../document-content";
@@ -43,6 +43,14 @@ export type WorkspaceDoc = {
 const AUTOSAVE_MS = 2000;
 
 const timeFmt = new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" });
+// Cu fus orar fix, ca serverul și browserul să scrie aceeași oră.
+const lastSavedFmt = new Intl.DateTimeFormat("ro-RO", {
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Bucharest",
+});
 
 export function DocumentWorkspace({
   doc,
@@ -100,11 +108,7 @@ export function DocumentWorkspace({
     async (silent: boolean): Promise<boolean> => {
       const v = versionRef.current;
       setSaving(true);
-      const res = await saveDocument(doc.id, { title, excerpt, categoryId, blocks }, baseRef.current, windowId).catch(() => ({
-        ok: false as const,
-        error: "Nu s-a putut salva. Verificați conexiunea la internet.",
-        conflict: false,
-      }));
+      const res = await saveDocumentRequest(doc.id, { title, excerpt, categoryId, blocks }, baseRef.current, windowId);
       setSaving(false);
       if (!res.ok) {
         if (res.conflict) setConflict(true);
@@ -169,7 +173,7 @@ export function DocumentWorkspace({
   const claim = () =>
     startClaim(async () => {
       if (!claimAction) return;
-      const res = await runWorkflowAction(doc.id, claimAction, "");
+      const res = await workflowActionRequest(doc.id, claimAction, "");
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -195,7 +199,7 @@ export function DocumentWorkspace({
         ? { kind: "dirty" }
         : savedAt
           ? { kind: "saved", at: savedAt }
-          : { kind: "idle" };
+          : { kind: "idle", at: new Date(doc.updatedAt) };
 
   const words = wordCount(blocks);
 
@@ -547,7 +551,7 @@ function ConflictBox({ onReload }: { onReload: () => void }) {
 }
 
 type SaveState =
-  | { kind: "idle" }
+  | { kind: "idle"; at: Date }
   | { kind: "dirty" }
   | { kind: "saving" }
   | { kind: "saved"; at: Date }
@@ -585,9 +589,14 @@ function SaveStatus({ state }: { state: SaveState }) {
       );
     default:
       return (
-        <p className="flex items-center gap-2 text-lg font-semibold text-emerald-800">
-          <CheckCircle2 className="size-5" aria-hidden />
-          Totul este salvat
+        <p className="flex items-start gap-2 text-lg font-semibold text-emerald-800">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span>
+            Totul este salvat
+            <span className="block text-base font-normal text-ink-soft">
+              Ultima salvare: {lastSavedFmt.format(state.at)}
+            </span>
+          </span>
         </p>
       );
   }
@@ -654,6 +663,8 @@ function ActionsPanel({
   const [open, setOpen] = useState<WorkflowAction | null>(null);
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
+  /** Mesajul rămâne pe ecran (nu doar o notificare care dispare), ca să nu treacă neobservat. */
+  const [error, setError] = useState<string | null>(null);
 
   const main = actions.filter((a) => a !== "delete");
   const canDelete = actions.includes("delete");
@@ -672,10 +683,15 @@ function ActionsPanel({
         toast.error("Vă rugăm să scrieți mesajul înainte de a continua.");
         return;
       }
-      if (action !== "delete" && !(await beforeAction())) return;
-      const res = await runWorkflowAction(docId, action, note);
+      setError(null);
+      if (action !== "delete" && !(await beforeAction())) {
+        setError("Textul nu s-a putut salva, așa că documentul NU a fost trimis. Încercați din nou peste câteva secunde.");
+        return;
+      }
+      const res = await workflowActionRequest(docId, action, note);
       if (!res.ok) {
         toast.error(res.error);
+        setError(`${res.error} Textul dumneavoastră este salvat; documentul NU a fost trimis.`);
         return;
       }
       toast.success(res.message ?? "Gata!");
@@ -685,6 +701,7 @@ function ActionsPanel({
     });
 
   const start = (action: WorkflowAction) => {
+    setError(null);
     if (ACTION_META[action].confirm) {
       setNote("");
       setOpen(action);
@@ -701,6 +718,7 @@ function ActionsPanel({
         Ce puteți face acum
       </h2>
       {main.length === 0 && !canDelete ? <p className="mt-2 text-base text-ink-soft">{noActionsText}</p> : null}
+      {error && !open ? <ActionError text={error} /> : null}
       <ul className="mt-4 space-y-5">
         {main.map((a) => (
           <li key={a}>
@@ -765,6 +783,7 @@ function ActionsPanel({
                 />
               </div>
             ) : null}
+            {error ? <ActionError text={error} /> : null}
             <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <Button variant="secondary" size="lg" onClick={() => setOpen(null)} disabled={pending}>
                 Nu, renunț
@@ -782,6 +801,14 @@ function ActionsPanel({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function ActionError({ text }: { text: string }) {
+  return (
+    <p role="alert" className="mt-4 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-base leading-snug text-red-900">
+      {text}
+    </p>
   );
 }
 

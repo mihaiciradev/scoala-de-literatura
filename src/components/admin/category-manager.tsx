@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteCategory, moveCategory, saveCategory } from "@/app/actions/admin";
+import { safely } from "@/lib/safely";
 import { Button, Card, FieldHint, inputClass, labelClass } from "../ui";
 
 type Cat = {
@@ -26,7 +27,7 @@ export function CategoryManager({ tree }: { tree: Cat[] }) {
 
   const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>, after?: () => void) =>
     start(async () => {
-      const res = await fn();
+      const res = await safely(fn);
       if (!res.ok) return void toast.error(res.error);
       if (res.message) toast.success(res.message);
       after?.();

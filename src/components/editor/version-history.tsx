@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { History, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { restoreVersion } from "@/app/actions/documents";
+import { safely } from "@/lib/safely";
 import { wordCount, type Block } from "@/lib/content";
 import { DocumentContent } from "../document-content";
 import { Button } from "../ui";
@@ -41,7 +42,7 @@ export function VersionHistory({ versions, canRestore }: { versions: VersionItem
 
   const restore = (v: VersionItem) =>
     startTransition(async () => {
-      const res = await restoreVersion(v.id);
+      const res = await safely(() => restoreVersion(v.id));
       if (!res.ok) {
         toast.error(res.error);
         return;

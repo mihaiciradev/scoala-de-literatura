@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteImage, makeCoverImage, updateImageCaption } from "@/app/actions/documents";
+import { safely } from "@/lib/safely";
 import { Button, cn } from "../ui";
 
 export type EditorImage = { id: string; url: string; caption: string | null };
@@ -96,14 +97,14 @@ export function ImageManager({
 
   async function remove(id: string) {
     if (!window.confirm("Sigur doriți să ștergeți această imagine?")) return;
-    const res = await deleteImage(id);
+    const res = await safely(() => deleteImage(id));
     if (!res.ok) return toast.error(res.error);
     setImages((prev) => prev.filter((i) => i.id !== id));
     toast.success(res.message);
   }
 
   async function cover(id: string) {
-    const res = await makeCoverImage(id);
+    const res = await safely(() => makeCoverImage(id));
     if (!res.ok) return toast.error(res.error);
     setImages((prev) => {
       const img = prev.find((i) => i.id === id)!;
@@ -113,7 +114,7 @@ export function ImageManager({
   }
 
   async function saveCaption(id: string, caption: string) {
-    const res = await updateImageCaption(id, caption);
+    const res = await safely(() => updateImageCaption(id, caption));
     if (!res.ok) return toast.error(res.error);
     setImages((prev) => prev.map((i) => (i.id === id ? { ...i, caption } : i)));
     toast.success(res.message);

@@ -10,6 +10,9 @@ const HTML_LIMITED_BOTS =
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Fiecare publicare are codul ei. Dacă o pagină deschisă de dinainte de o actualizare cere ceva de la
+  // versiunea nouă, browserul reîncarcă pagina în loc să afișeze o eroare.
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   htmlLimitedBots: HTML_LIMITED_BOTS,
   images: {
     formats: ["image/avif", "image/webp"],

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { changeRole, resetPassword, setActive } from "@/app/actions/admin";
+import { safely } from "@/lib/safely";
 import { ROLE_LABELS, formatDate } from "@/lib/labels";
 import type { Role } from "@/generated/prisma/enums";
 import { Button, cn } from "../ui";
@@ -27,7 +28,7 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
 
   const saveRole = () =>
     start(async () => {
-      const res = await changeRole(user.id, role);
+      const res = await safely(() => changeRole(user.id, role));
       if (!res.ok) {
         toast.error(res.error);
         setRole(user.role);
@@ -40,7 +41,7 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
   const newPassword = () => {
     if (!window.confirm(`Setați o parolă nouă pentru ${user.name}? Parola veche nu va mai funcționa.`)) return;
     start(async () => {
-      const res = await resetPassword(user.id);
+      const res = await safely(() => resetPassword(user.id));
       if (!res.ok) return void toast.error(res.error);
       setPassword(res.password ?? null);
     });
@@ -52,7 +53,7 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
       : `Reactivați contul lui ${user.name}?`;
     if (!window.confirm(msg)) return;
     start(async () => {
-      const res = await setActive(user.id, !user.active);
+      const res = await safely(() => setActive(user.id, !user.active));
       if (!res.ok) return void toast.error(res.error);
       toast.success(res.message);
       router.refresh();

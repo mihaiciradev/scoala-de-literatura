@@ -249,3 +249,50 @@ html:has(dialog[open]) {
     animation: pz-float 6s ease-in-out infinite;
   }
 }
+
+/* Pașii din interiorul unui slide: apar unul câte unul la săgeata dreapta.
+   Pasul despre care se vorbește are chenar roșu; cei de dinainte se estompează puțin. */
+.pz-r {
+  transition:
+    opacity 0.45s ease,
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+    outline-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+  outline: 4px solid transparent;
+  outline-offset: 6px;
+}
+.pz-r[data-state="hidden"] {
+  opacity: 0;
+}
+.pz-focus[data-state="current"] {
+  outline-color: var(--color-accent);
+  box-shadow: 0 22px 44px -22px rgb(139 30 45 / 0.5);
+}
+.pz-focus[data-state="past"] {
+  opacity: 0.6;
+}
+.pz-row[data-state="current"] {
+  background-color: var(--color-accent-soft);
+}
+.pz-row[data-state="past"] {
+  opacity: 0.55;
+}
+@keyframes pz-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pz-r[data-state="hidden"] {
+    transform: translateY(22px);
+  }
+  .pz-ping {
+    animation: pz-ping 1.4s ease-out infinite;
+  }
+}

@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -21,7 +30,6 @@ import {
   LayoutDashboard,
   ListChecks,
   LogIn,
-  Maximize2,
   MessageSquare,
   PenLine,
   Save,
@@ -40,6 +48,38 @@ import { LogoMark } from "@/components/logo";
 import { StatusBadge, cn } from "@/components/ui";
 import { STATUS_EXPLANATIONS } from "@/lib/labels";
 import type { DocumentStatus } from "@/generated/prisma/enums";
+import {
+  MiniHelp,
+  MiniLogin,
+  MiniNextStep,
+  MiniSave,
+  SceneAction,
+  SceneActivity,
+  SceneAdminActions,
+  SceneAllDocs,
+  SceneAutosave,
+  SceneBackup,
+  SceneCaption,
+  SceneCategories,
+  SceneCategory,
+  SceneClaim,
+  SceneClaimNotice,
+  SceneDeactivate,
+  SceneEditor,
+  SceneExcerpt,
+  SceneImages,
+  ScenePassword,
+  ScenePreview,
+  SceneProgress,
+  SceneQueue,
+  SceneReturnDialog,
+  SceneReturned,
+  SceneRole,
+  SceneSeo,
+  SceneSendLayout,
+  SceneVersions,
+  SceneWide,
+} from "./scene";
 
 /* ───────────────────────── Motorul prezentării ───────────────────────── */
 
@@ -56,7 +96,7 @@ const onFullscreen = (cb: () => void) => {
   return () => document.removeEventListener("fullscreenchange", cb);
 };
 
-/** Elementul apare animat; `d` = al câtelea apare (întârziere în trepte). */
+/** Elementul apare animat când se deschide slide-ul; `d` = al câtelea apare. */
 function A({
   d = 0,
   kind = "up",
@@ -75,19 +115,62 @@ function A({
   );
 }
 
+/** Pasul curent din slide (0 = doar titlul; fiecare săgeată dreapta adaugă un pas). */
+const StepContext = createContext(0);
+const useStep = () => useContext(StepContext);
+
+/**
+ * Un chenar care apare la pasul `at`. Cât timp se vorbește despre el, are un contur roșu;
+ * după aceea se estompează puțin, ca privirea să meargă la pasul următor.
+ */
+function R({
+  at,
+  kind = "focus",
+  className,
+  style,
+  children,
+}: {
+  at: number;
+  kind?: "focus" | "row" | "plain";
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}) {
+  const step = useStep();
+  const state = step < at ? "hidden" : step === at ? "current" : "past";
+  return (
+    <div
+      data-state={state}
+      aria-hidden={state === "hidden" || undefined}
+      className={cn("pz-r", kind === "focus" && "pz-focus", kind === "row" && "pz-row", className)}
+      style={style}
+    >
+      {children}
+    </div>
+  );
+}
+
+type SlideProps = { n: number; total: number };
+type SlideDef = { C: (p: SlideProps) => ReactNode; steps: number };
+
+/** Adresa ține slide-ul și pasul (#6 sau #6.3), ca reîncărcarea să nu vă ducă de la capăt. */
+function parseHash(hash: string, slides: SlideDef[]) {
+  const [a, b] = hash.replace(/^#/, "").split(".");
+  const i = Math.max(0, Math.min(slides.length - 1, (parseInt(a, 10) || 1) - 1));
+  const s = Math.max(0, Math.min(slides[i].steps, parseInt(b, 10) || 0));
+  return { index: i, step: s };
+}
+
 export function Prezentare() {
   const total = SLIDES.length;
-  const clamp = useCallback((n: number) => Math.max(0, Math.min(total - 1, n)), [total]);
-
-  // Slide-ul curent stă în adresă (#3), ca reîncărcarea paginii să nu vă ducă de la capăt.
-  const index = useSyncExternalStore(
+  const hash = useSyncExternalStore(
     onWindow("hashchange"),
-    () => {
-      const n = parseInt(window.location.hash.slice(1), 10);
-      return Number.isFinite(n) ? clamp(n - 1) : 0;
-    },
-    () => 0,
+    () => window.location.hash,
+    () => "",
   );
+  const { index, step } = parseHash(hash, SLIDES);
+  const steps = SLIDES[index].steps;
+
   const scale = useSyncExternalStore(
     onWindow("resize"),
     () => Math.min(window.innerWidth / W, window.innerHeight / H),
@@ -99,37 +182,50 @@ export function Prezentare() {
     () => false,
   );
 
-  const go = useCallback(
-    (n: number) => {
-      const next = clamp(n);
-      window.history.replaceState(null, "", `#${next + 1}`);
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-    },
-    [clamp],
-  );
+  const go = useCallback((i: number, s: number) => {
+    window.history.replaceState(null, "", `#${i + 1}${s ? `.${s}` : ""}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }, []);
+
+  // Săgeata dreapta: întâi apar, pe rând, chenarele slide-ului; apoi vine slide-ul următor.
+  const next = useCallback(() => {
+    if (step < steps) go(index, step + 1);
+    else if (index < total - 1) go(index + 1, 0);
+  }, [go, index, step, steps, total]);
+  // Săgeata stânga: pasul dinainte; de la începutul unui slide, slide-ul dinainte, cu tot ce avea pe el.
+  const prev = useCallback(() => {
+    if (step > 0) go(index, step - 1);
+    else if (index > 0) go(index - 1, SLIDES[index - 1].steps);
+  }, [go, index, step]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen().catch(() => {});
   }, []);
 
-  // Tastele obișnuite din PowerPoint: săgeți, spațiu, Page Up/Down, Home/End; F = tot ecranul.
+  // Tastele obișnuite din PowerPoint. Page Up / Page Down sar direct la slide-ul vecin.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) {
+      if (["ArrowRight", "ArrowDown", " ", "Enter"].includes(e.key)) {
         e.preventDefault();
-        go(index + 1);
-      } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) {
+        next();
+      } else if (["ArrowLeft", "ArrowUp", "Backspace"].includes(e.key)) {
         e.preventDefault();
-        go(index - 1);
-      } else if (e.key === "Home") go(0);
-      else if (e.key === "End") go(total - 1);
+        prev();
+      } else if (e.key === "PageDown") {
+        e.preventDefault();
+        go(Math.min(total - 1, index + 1), 0);
+      } else if (e.key === "PageUp") {
+        e.preventDefault();
+        go(Math.max(0, index - 1), 0);
+      } else if (e.key === "Home") go(0, 0);
+      else if (e.key === "End") go(total - 1, 0);
       else if (e.key.toLowerCase() === "f") toggleFullscreen();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index, total, toggleFullscreen]);
+  }, [go, next, prev, index, total, toggleFullscreen]);
 
   // Butoanele de jos dispar când mouse-ul stă nemișcat, ca să nu se vadă la partajarea ecranului.
   const [idle, setIdle] = useState(false);
@@ -147,27 +243,28 @@ export function Prezentare() {
     };
   }, []);
 
-  const Current = SLIDES[index];
+  const Current = SLIDES[index].C;
+  const progress = (index + (steps ? step / steps : 1)) / total;
+  const atEnd = index === total - 1 && step === steps;
 
   return (
     <div className={cn("fixed inset-0 overflow-hidden bg-[#141110] select-none", idle && "cursor-none")}>
       <div
         className="absolute left-1/2 top-1/2 overflow-hidden bg-paper shadow-2xl"
         style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}
-        onClick={() => go(index + 1)}
+        onClick={next}
         role="region"
         aria-roledescription="prezentare"
         aria-label={`Slide ${index + 1} din ${total}`}
       >
-        <div key={index} className="pz-slide absolute inset-0">
-          <Current n={index + 1} total={total} />
-        </div>
+        <StepContext.Provider value={step}>
+          <div key={index} className="pz-slide absolute inset-0">
+            <Current n={index + 1} total={total} />
+          </div>
+        </StepContext.Provider>
         {/* Progresul, ca o linie subțire jos */}
         <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/5">
-          <div
-            className="h-full bg-accent transition-[width] duration-500 ease-out"
-            style={{ width: `${((index + 1) / total) * 100}%` }}
-          />
+          <div className="h-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${progress * 100}%` }} />
         </div>
       </div>
 
@@ -178,13 +275,18 @@ export function Prezentare() {
           idle ? "pointer-events-none opacity-0" : "opacity-100",
         )}
       >
-        <NavBtn label="Slide-ul anterior (săgeată stânga)" onClick={() => go(index - 1)} disabled={index === 0}>
+        <NavBtn label="Înapoi (săgeată stânga)" onClick={prev} disabled={index === 0 && step === 0}>
           <ChevronLeft className="size-5" />
         </NavBtn>
-        <span className="min-w-20 text-center text-sm font-semibold tabular-nums">
+        <span className="min-w-24 text-center text-sm font-semibold tabular-nums">
           {index + 1} / {total}
+          {steps ? (
+            <span className="block text-[11px] font-normal text-white/70">
+              pasul {step} din {steps}
+            </span>
+          ) : null}
         </span>
-        <NavBtn label="Slide-ul următor (săgeată dreapta)" onClick={() => go(index + 1)} disabled={index === total - 1}>
+        <NavBtn label="Înainte (săgeată dreapta)" onClick={next} disabled={atEnd}>
           <ChevronRight className="size-5" />
         </NavBtn>
         <span className="mx-1 h-6 w-px bg-white/25" aria-hidden />
@@ -223,8 +325,6 @@ function NavBtn({
 
 /* ───────────────────────── Piese comune ───────────────────────── */
 
-type SlideProps = { n: number; total: number };
-
 /** Antetul mic de pe fiecare slide (sigla și numărul slide-ului) + titlul. */
 function Frame({
   n,
@@ -255,35 +355,65 @@ function Frame({
 }
 
 const ROLE_STYLE = {
-  scriitor: { icon: PenLine, name: "Scriitorul", chip: "bg-accent-soft text-accent-dark", ring: "border-accent/30", dot: "bg-accent" },
-  corector: { icon: BookOpenCheck, name: "Corectorul", chip: "bg-sky-50 text-sky-800", ring: "border-sky-300", dot: "bg-sky-600" },
+  scriitor: {
+    icon: PenLine,
+    name: "Scriitorul",
+    chip: "bg-accent-soft text-accent-dark",
+    ring: "border-accent/30",
+    solid: "bg-accent text-white",
+  },
+  corector: {
+    icon: BookOpenCheck,
+    name: "Corectorul",
+    chip: "bg-sky-50 text-sky-800",
+    ring: "border-sky-300",
+    solid: "bg-sky-700 text-white",
+  },
   tehnoredactor: {
     icon: Layers,
     name: "Tehnoredactorul",
     chip: "bg-emerald-50 text-emerald-800",
     ring: "border-emerald-300",
-    dot: "bg-emerald-600",
+    solid: "bg-emerald-700 text-white",
   },
-  admin: { icon: UserCog, name: "Administratorul", chip: "bg-paper-dark text-ink", ring: "border-ink/25", dot: "bg-ink" },
+  admin: {
+    icon: UserCog,
+    name: "Administratorul",
+    chip: "bg-paper-dark text-ink",
+    ring: "border-ink/25",
+    solid: "bg-ink text-white",
+  },
 } as const;
 type RoleKey = keyof typeof ROLE_STYLE;
 
-/** Slide-ul unui rol: ce face, ce poate face, ce e bine să facă. */
+type RoleItem = { text: ReactNode; scene: ReactNode };
+type RoleSection = { title: string; icon: LucideIcon; items: [RoleItem, RoleItem, RoleItem] };
+
+const SECTION_TITLES: { title: string; icon: LucideIcon }[] = [
+  { title: "Ce face", icon: ListChecks },
+  { title: "Ce mai poate face", icon: Sparkles },
+  { title: "Ce e bine să facă", icon: Hand },
+];
+const ROLE_STEPS = 9;
+
+/**
+ * Slide-ul unui rol. La fiecare săgeată dreapta apare un singur lucru (cu chenar roșu),
+ * iar în dreapta se vede cum arată acel lucru pe platformă.
+ */
 function RoleSlide({
   n,
   total,
   role,
   intro,
-  face,
-  poate,
-  bine,
-}: SlideProps & { role: RoleKey; intro: string; face: string[]; poate: string[]; bine: string[] }) {
+  sections,
+}: SlideProps & { role: RoleKey; intro: string; sections: [RoleItem[], RoleItem[], RoleItem[]] }) {
+  const step = useStep();
   const r = ROLE_STYLE[role];
-  const columns: { title: string; icon: LucideIcon; items: string[]; tone: string }[] = [
-    { title: "Ce face", icon: ListChecks, items: face, tone: "bg-white" },
-    { title: "Ce mai poate face", icon: Sparkles, items: poate, tone: "bg-white" },
-    { title: "Ce e bine să facă", icon: Hand, items: bine, tone: "bg-amber-50/80 border-amber-200" },
-  ];
+  const list: RoleSection[] = SECTION_TITLES.map((s, i) => ({ ...s, items: sections[i] as RoleSection["items"] }));
+  const current = step > 0 ? Math.floor((step - 1) / 3) : -1;
+  const shown = Math.max(0, current);
+  const item = step > 0 ? list[current].items[(step - 1) % 3] : null;
+
   return (
     <Frame
       n={n}
@@ -298,28 +428,58 @@ function RoleSlide({
         </span>
       }
     >
-      <A d={1}>
-        <p className="-mt-3 max-w-[60rem] text-[23px] leading-snug text-ink-soft">{intro}</p>
-      </A>
-      <div className="mt-6 grid grid-cols-3 gap-5">
-        {columns.map((c, ci) => (
-          <A key={c.title} d={2 + ci * 2}>
-            <section className={cn("h-full rounded-3xl border border-line p-6 shadow-sm", c.tone)}>
-              <h3 className="flex items-center gap-2.5 text-[16px] font-bold uppercase tracking-[0.14em] text-muted">
-                <c.icon className="size-5" aria-hidden />
-                {c.title}
-              </h3>
-              <ul className="mt-4 space-y-3">
-                {c.items.map((it, ii) => (
-                  <li key={it} className="pz-up flex gap-3 text-[20px] leading-snug" style={{ "--d": 3 + ci * 2 + ii * 0.6 } as CSSProperties}>
-                    <span className={cn("mt-[9px] size-2.5 shrink-0 rounded-full", r.dot)} aria-hidden />
-                    <span>{it}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <div className="grid h-full grid-cols-[540px_1fr] grid-rows-[minmax(0,1fr)] gap-8">
+        <div>
+          {/* Cele trei părți ale slide-ului; partea curentă e plină. */}
+          <ol className="flex gap-2">
+            {list.map((s, i) => (
+              <li
+                key={s.title}
+                className={cn(
+                  "flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-bold transition-colors duration-300",
+                  i === current ? r.solid : i < current ? "bg-white text-ink-soft ring-1 ring-line" : "text-muted ring-1 ring-line/70",
+                )}
+              >
+                <s.icon className="size-4" aria-hidden />
+                {s.title}
+              </li>
+            ))}
+          </ol>
+          <ul key={shown} className="pz-up mt-5 space-y-3" style={{ "--d": 0 } as CSSProperties}>
+            {list[shown].items.map((it, j) => (
+              <li key={j}>
+                <R at={shown * 3 + j + 1} className="rounded-2xl">
+                  <div className="flex gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm">
+                    <span
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center rounded-full text-[17px] font-bold",
+                        r.chip,
+                      )}
+                    >
+                      {j + 1}
+                    </span>
+                    <p className="text-[21px] leading-snug">{it.text}</p>
+                  </div>
+                </R>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {item ? (
+          <div key={step} className="pz-up h-full min-h-0" style={{ "--d": 0 } as CSSProperties}>
+            {item.scene}
+          </div>
+        ) : (
+          <A d={1} kind="pop" className="h-full">
+            <div className={cn("flex h-full flex-col justify-center rounded-3xl border-2 bg-white p-9 shadow-sm", r.ring)}>
+              <span className={cn("flex size-20 items-center justify-center rounded-3xl", r.chip)}>
+                <r.icon className="size-11" aria-hidden />
+              </span>
+              <p className="mt-6 font-serif text-[28px] leading-snug">{intro}</p>
+            </div>
           </A>
-        ))}
+        )}
       </div>
     </Frame>
   );
@@ -381,7 +541,7 @@ function PeScurt(p: SlideProps) {
     {
       icon: ListChecks,
       title: "Fiecare știe ce are de făcut",
-      text: "Când intrați în cont, pagina de start vă arată exact ce vă așteaptă: ce e de scris, de corectat sau de publicat.",
+      text: "Când intrați în cont, pagina de start vă arată ce vă așteaptă: ce e de scris, de corectat sau de publicat.",
     },
     {
       icon: ShieldCheck,
@@ -393,7 +553,7 @@ function PeScurt(p: SlideProps) {
     <Frame {...p} eyebrow="Pe scurt" title="De ce o platformă a redacției?">
       <div className="grid h-full grid-cols-3 gap-6 pb-4">
         {items.map((it, i) => (
-          <A key={it.title} d={1 + i * 2} kind="pop">
+          <R key={it.title} at={i + 1} className="rounded-3xl">
             <article className="flex h-full flex-col rounded-3xl border border-line bg-white p-8 shadow-sm">
               <span className="flex size-16 items-center justify-center rounded-2xl bg-accent text-white">
                 <it.icon className="size-8" aria-hidden />
@@ -401,7 +561,7 @@ function PeScurt(p: SlideProps) {
               <h3 className="mt-7 font-serif text-[34px] font-bold leading-tight">{it.title}</h3>
               <p className="mt-4 text-[22px] leading-relaxed text-ink-soft">{it.text}</p>
             </article>
-          </A>
+          </R>
         ))}
       </div>
     </Frame>
@@ -409,11 +569,11 @@ function PeScurt(p: SlideProps) {
 }
 
 function Drumul(p: SlideProps) {
-  const steps: { role: RoleKey | "site"; verb: string; text: string }[] = [
-    { role: "scriitor", verb: "scrie", text: "Scrie textul pe site și îl trimite la corectură." },
-    { role: "corector", verb: "corectează", text: "Preia textul, îndreaptă greșelile, îl trimite mai departe." },
-    { role: "tehnoredactor", verb: "pregătește", text: "Verifică titlul, descrierea, imaginile și îl publică." },
-    { role: "site", verb: "Cititorii", text: "Textul apare pe site. Oricine îl poate citi, fără cont." },
+  const steps: { role: RoleKey | "site"; who: string; verb: string; text: string }[] = [
+    { role: "scriitor", who: "Scriitorul", verb: "scrie", text: "Scrie textul pe site și îl trimite la corectură." },
+    { role: "corector", who: "Corectorul", verb: "corectează", text: "Preia textul, îndreaptă greșelile și îl trimite mai departe." },
+    { role: "tehnoredactor", who: "Tehnoredactorul", verb: "pregătește", text: "Verifică titlul, descrierea și imaginile, apoi îl publică." },
+    { role: "site", who: "Cititorii", verb: "citesc", text: "Textul apare pe site. Oricine îl poate citi, fără cont." },
   ];
   // Lățimea conținutului: 1280 − 2 × 72 = 1136 → 4 coloane de 239 px + 3 legături de 60 px.
   const center = (i: number) => 119.5 + i * 299;
@@ -426,9 +586,9 @@ function Drumul(p: SlideProps) {
             const Icon = style?.icon ?? Globe;
             return [
               i > 0 ? (
-                <A key={`l${i}`} d={i * 3 - 1} kind="draw" className="mx-2 h-1 rounded-full bg-ink/25" />
+                <R key={`l${i}`} at={i + 1} kind="plain" className="mx-2 h-1 rounded-full bg-ink/25" />
               ) : null,
-              <A key={s.verb} d={i * 3} kind="pop">
+              <R key={s.verb} at={i + 1} className="rounded-3xl">
                 <div
                   className={cn(
                     "flex h-[262px] flex-col items-center rounded-3xl border-2 bg-white p-5 text-center shadow-sm",
@@ -437,20 +597,17 @@ function Drumul(p: SlideProps) {
                   )}
                 >
                   <span
-                    className={cn(
-                      "flex size-16 shrink-0 items-center justify-center rounded-2xl",
-                      style?.chip ?? "bg-paper text-ink",
-                    )}
+                    className={cn("flex size-16 shrink-0 items-center justify-center rounded-2xl", style?.chip ?? "bg-paper text-ink")}
                   >
                     <Icon className="size-8" aria-hidden />
                   </span>
                   <p className={cn("mt-3 text-[15px] font-bold uppercase tracking-[0.16em]", style ? "text-muted" : "text-paper/70")}>
-                    {i + 1}. {style ? style.name : "Pe site"}
+                    {i + 1}. {s.who}
                   </p>
                   <p className="font-serif text-[30px] font-bold leading-tight">{s.verb}</p>
                   <p className={cn("mt-2 text-[17px] leading-snug", style ? "text-ink-soft" : "text-paper/80")}>{s.text}</p>
                 </div>
-              </A>,
+              </R>,
             ];
           })}
         </div>
@@ -458,23 +615,25 @@ function Drumul(p: SlideProps) {
         {/* Textul se poate și întoarce */}
         <div className="relative mt-3 h-[150px]">
           {[
-            { from: 1, label: "Înapoi la autor, cu un mesaj", who: "corectorul" },
-            { from: 2, label: "Înapoi la corectură, cu un mesaj", who: "tehnoredactorul" },
+            { from: 1, label: "Înapoi la autor, cu un mesaj", who: "corector" },
+            { from: 2, label: "Înapoi la corectură, cu un mesaj", who: "tehnoredactor" },
           ].map((b, i) => (
             // Arcul pleacă de la mijlocul unui pas și se întoarce la mijlocul pasului dinainte.
-            <A key={b.label} d={11 + i * 2} className="absolute top-0">
+            <R key={b.label} at={5 + i} kind="plain" className="absolute top-0">
               <div style={{ position: "absolute", left: center(b.from - 1), width: 299, top: 0 }}>
                 <div className="h-8 rounded-b-3xl border-2 border-t-0 border-dashed border-amber-500" />
                 <CornerLeftUp className="absolute -left-[11px] -top-4 size-6 text-amber-600" aria-hidden />
                 <p className="mt-1.5 text-center text-[16px] font-semibold text-amber-800">
-                  {b.label} <span className="font-normal text-amber-700">({b.who})</span>
+                  {b.label}
+                  <span className="block font-normal text-amber-700">de la {b.who}</span>
                 </p>
               </div>
-            </A>
+            </R>
           ))}
-          <A d={15} className="absolute bottom-0 right-0 text-right text-[18px] text-muted">
+          <R at={7} className="absolute bottom-0 right-0 flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-[19px] shadow-sm ring-1 ring-line">
+            <History className="size-5 text-accent" aria-hidden />
             Fiecare pas rămâne scris în istoricul textului: cine, ce a făcut și când.
-          </A>
+          </R>
         </div>
       </div>
     </Frame>
@@ -483,10 +642,10 @@ function Drumul(p: SlideProps) {
 
 function CineEsteCine(p: SlideProps) {
   const roles: { key: RoleKey; text: string }[] = [
-    { key: "scriitor", text: "Scrie texte și le trimite redacției. Oricine își face cont devine Scriitor." },
+    { key: "scriitor", text: "Scrie texte și le trimite redacției. Oricine își face cont singur pe site este Scriitor." },
     { key: "corector", text: "Citește textele primite, le corectează și hotărăște dacă merg mai departe." },
-    { key: "tehnoredactor", text: "Face ultimele aranjări (titlu, descriere, imagini) și publică pe site." },
-    { key: "admin", text: "Dă roluri, setează parole noi, administrează categoriile. Poate face orice." },
+    { key: "tehnoredactor", text: "Face ultimele aranjări (titlu, descriere, imagini) și publică textul pe site." },
+    { key: "admin", text: "Dă roluri, setează parole noi și se ocupă de categorii. Poate face orice pas." },
   ];
   return (
     <Frame {...p} eyebrow="Rolurile" title="Cine este cine">
@@ -494,7 +653,7 @@ function CineEsteCine(p: SlideProps) {
         {roles.map((r, i) => {
           const s = ROLE_STYLE[r.key];
           return (
-            <A key={r.key} d={1 + i * 1.5} kind="pop">
+            <R key={r.key} at={i + 1} className="rounded-3xl">
               <article className={cn("flex h-[300px] flex-col rounded-3xl border-2 bg-white p-6 shadow-sm", s.ring)}>
                 <span className={cn("flex size-14 items-center justify-center rounded-2xl", s.chip)}>
                   <s.icon className="size-7" aria-hidden />
@@ -502,23 +661,27 @@ function CineEsteCine(p: SlideProps) {
                 <h3 className="mt-5 font-serif text-[26px] font-bold leading-tight">{s.name}</h3>
                 <p className="mt-3 text-[19px] leading-snug text-ink-soft">{r.text}</p>
               </article>
-            </A>
+            </R>
           );
         })}
       </div>
       <div className="mt-7 grid grid-cols-2 gap-5">
-        <A d={8} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-5 text-[20px] text-paper">
-          <PenLine className="size-7 shrink-0 text-paper/70" aria-hidden />
-          <span>
-            <strong>Toți membrii redacției pot scrie</strong> și texte proprii, oricare le-ar fi rolul.
-          </span>
-        </A>
-        <A d={9} className="flex items-center gap-4 rounded-2xl bg-white px-6 py-5 text-[20px] shadow-sm ring-1 ring-line">
-          <UserCog className="size-7 shrink-0 text-accent" aria-hidden />
-          <span>
-            <strong>Rolurile le dă administratorul</strong>, după ce persoana își creează contul.
-          </span>
-        </A>
+        <R at={5} className="rounded-2xl">
+          <p className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-5 text-[20px] text-paper">
+            <PenLine className="size-7 shrink-0 text-paper/70" aria-hidden />
+            <span>
+              <strong>Toți membrii redacției pot scrie</strong> și texte proprii, oricare le-ar fi rolul.
+            </span>
+          </p>
+        </R>
+        <R at={6} className="rounded-2xl">
+          <p className="flex items-center gap-4 rounded-2xl bg-white px-6 py-5 text-[20px] shadow-sm ring-1 ring-line">
+            <UserCog className="size-7 shrink-0 text-accent" aria-hidden />
+            <span>
+              <strong>Rolurile le dă administratorul</strong>, după ce persoana își creează contul.
+            </span>
+          </p>
+        </R>
       </div>
     </Frame>
   );
@@ -528,24 +691,29 @@ const Scriitor = (p: SlideProps) => (
   <RoleSlide
     {...p}
     role="scriitor"
-    intro="Autorul textului. Lucrează în „Documentele mele”; textul e doar al lui până îl trimite la corectură."
-    face={[
-      "Scrie textul direct pe site",
-      "Alege categoria (cronică, eseu, poezie…)",
-      "Adaugă până la 3 imagini",
-      "Apasă „Trimite la corectură”",
-    ]}
-    poate={[
-      "Modifica ciorna oricât, oricând",
-      "Retrage textul, cât timp nu l-a preluat un corector",
-      "Șterge propriile ciorne",
-      "Vedea în orice moment unde e textul",
-    ]}
-    bine={[
-      "Să scrie o descriere scurtă a textului",
-      "Să lipească textul din Word: paragrafele se împart singure",
-      "Dacă textul revine, să citească mesajul din chenarul roșu",
-      "Să nu-și facă griji: totul se salvează singur",
+    intro="Autorul textului. Își scrie textele în „Documentele mele”. Până le trimite la corectură, textele sunt doar ale lui."
+    sections={[
+      [
+        { text: "Scrie textul direct pe site sau îl lipește din Word.", scene: <SceneEditor /> },
+        { text: "Alege categoria textului și, dacă vrea, adaugă imagini (cel mult 3).", scene: <SceneCategory /> },
+        { text: "Când a terminat, apasă „Trimite la corectură”.", scene: <SceneAction action="submit" /> },
+      ],
+      [
+        { text: "Să modifice textul oricât, până îl trimite. Totul se salvează singur.", scene: <SceneAutosave /> },
+        {
+          text: "Să-și retragă textul, cât timp niciun corector nu l-a preluat.",
+          scene: <SceneAction action="withdraw" before={<StatusBadge status="IN_REVIEW" className="self-start px-4 py-1.5 text-[17px]" />} />,
+        },
+        { text: "Să vadă oricând în ce pas a ajuns textul.", scene: <SceneProgress /> },
+      ],
+      [
+        { text: "Să scrie o descriere scurtă a textului. Apare pe site și pe Google.", scene: <SceneExcerpt /> },
+        {
+          text: "Dacă textul îi este trimis înapoi: citește mesajul corectorului, face modificările și îl trimite din nou.",
+          scene: <SceneReturned />,
+        },
+        { text: "Înainte de trimitere, să se uite la „Cum va arăta pe site”.", scene: <ScenePreview /> },
+      ],
     ]}
   />
 );
@@ -554,24 +722,23 @@ const Corector = (p: SlideProps) => (
   <RoleSlide
     {...p}
     role="corector"
-    intro="Primește textele trimise de autori. Lucrează în „Documente de corectat”: un text are un singur corector."
-    face={[
-      "Alege un text din „Așteaptă un corector”",
-      "Apasă „Preiau documentul pentru corectură”",
-      "Corectează direct în pagină",
-      "Îl trimite la tehnoredactare sau înapoi autorului",
-    ]}
-    poate={[
-      "Lucra pe „Mărește spațiul de lucru” (ecran mare)",
-      "Vedea „Cum va arăta pe site”",
-      "Renunța la text, ca să-l preia alt corector",
-      "Scrie și texte proprii",
-    ]}
-    bine={[
-      "Să preia textul înainte să lucreze (altfel e doar de citit)",
-      "La returnare, un mesaj clar: ce și unde de schimbat",
-      "Să nu țină texte preluate la care nu lucrează",
-      "Corecturile se salvează singure",
+    intro="Primește textele trimise de autori, în „Documente de corectat”. Un text are un singur corector: cel care l-a preluat."
+    sections={[
+      [
+        { text: "Deschide un text din lista „Așteaptă un corector”.", scene: <SceneQueue kind="review" /> },
+        { text: "Apasă „Preiau documentul pentru corectură”. Abia apoi poate modifica textul.", scene: <SceneClaim kind="review" /> },
+        { text: "Corectează direct în text, apoi apasă „Trimite la tehnoredactare”.", scene: <SceneSendLayout /> },
+      ],
+      [
+        { text: "Să mărească spațiul de lucru, ca textul să ocupe tot ecranul.", scene: <SceneWide /> },
+        { text: "Să trimită textul înapoi autorului, dacă autorul mai are de lucru la el.", scene: <SceneAction action="return_to_author" /> },
+        { text: "Să vadă „Cum va arăta pe site”, înainte să-l trimită mai departe.", scene: <ScenePreview /> },
+      ],
+      [
+        { text: "Să preia textul înainte să-l corecteze. Dacă uită, platforma îi amintește.", scene: <SceneClaimNotice /> },
+        { text: "În mesajul către autor, să spună clar ce și unde trebuie schimbat.", scene: <SceneReturnDialog to="author" /> },
+        { text: "Să nu țină preluate texte la care nu lucrează: renunță la ele, ca să le preia altcineva.", scene: <SceneAction action="release_review" /> },
+      ],
     ]}
   />
 );
@@ -580,24 +747,26 @@ const Tehnoredactor = (p: SlideProps) => (
   <RoleSlide
     {...p}
     role="tehnoredactor"
-    intro="Ultimul pas înainte de cititori. Lucrează în „Documente de publicat”, cu textele deja corectate."
-    face={[
-      "Preia un text corectat",
-      "Verifică titlul, descrierea și categoria",
-      "Așază imaginile (prima e imaginea principală)",
-      "Apasă „Publică pe site”",
-    ]}
-    poate={[
-      "Trimite textul înapoi la corectură, cu un mesaj",
-      "Retrage un text publicat, îl corectează și îl republică",
-      "Urmări lista „Cum va fi găsit pe Google”",
-      "Scrie și texte proprii",
-    ]}
-    bine={[
-      "Descriere între 70 și 160 de caractere",
-      "O descriere sub fiecare imagine",
-      "Să verifice „Cum va arăta pe site” înainte de publicare",
-      "Titluri scurte și clare",
+    intro="Ultimul pas înainte de cititori. Primește textele deja corectate, în „Documente de publicat”."
+    sections={[
+      [
+        { text: "Deschide un text din „Așteaptă un tehnoredactor” și îl preia.", scene: <SceneClaim kind="layout" /> },
+        { text: "Verifică titlul, descrierea, categoria și imaginile. Îl ajută lista „Cum va fi găsit pe Google”.", scene: <SceneSeo /> },
+        { text: "Apasă „Publică pe site”. Textul apare imediat pentru cititori.", scene: <SceneAction action="publish" /> },
+      ],
+      [
+        { text: "Să aleagă imaginea principală: cea care apare sus, pe pagina textului.", scene: <SceneImages /> },
+        { text: "Să trimită textul înapoi la corectură, cu un mesaj, dacă mai are greșeli.", scene: <SceneReturnDialog to="review" /> },
+        {
+          text: "Să retragă de pe site un text publicat, să-l îndrepte și să-l publice din nou.",
+          scene: <SceneAction action="unpublish" before={<StatusBadge status="PUBLISHED" className="self-start px-4 py-1.5 text-[17px]" />} />,
+        },
+      ],
+      [
+        { text: "O descriere a textului între 70 și 160 de caractere.", scene: <SceneExcerpt /> },
+        { text: "O descriere scurtă sub fiecare imagine.", scene: <SceneCaption /> },
+        { text: "Înainte de publicare, o privire la „Cum va arăta pe site”.", scene: <ScenePreview /> },
+      ],
     ]}
   />
 );
@@ -606,24 +775,23 @@ const Administrator = (p: SlideProps) => (
   <RoleSlide
     {...p}
     role="admin"
-    intro="Are grijă de platformă și de oameni. Vede tot și poate face orice acțiune, în orice etapă."
-    face={[
-      "Dă fiecărei persoane rolul potrivit",
-      "Setează o parolă nouă celor care au uitat-o",
-      "Adaugă și ordonează categoriile",
-      "Urmărește toate textele, în orice etapă",
-    ]}
-    poate={[
-      "Readuce o versiune mai veche a unui text",
-      "Descărca o copie de siguranță a tuturor textelor",
-      "Vedea ce s-a întâmplat recent pe platformă",
-      "Face orice pas în locul altcuiva, la nevoie",
-    ]}
-    bine={[
-      "Să descarce periodic copia de siguranță",
-      "Să dea roluri doar membrilor redacției",
-      "Să comunice parola nouă personal",
-      "Să urmărească textele care așteaptă de mult",
+    intro="Are grijă de platformă și de oameni. Vede toate textele și poate face orice pas, în orice etapă."
+    sections={[
+      [
+        { text: "Dă fiecărei persoane rolul potrivit, după ce își face cont.", scene: <SceneRole /> },
+        { text: "Setează o parolă nouă celor care au uitat-o (site-ul nu trimite emailuri).", scene: <ScenePassword /> },
+        { text: "Adaugă, redenumește și ordonează categoriile.", scene: <SceneCategories /> },
+      ],
+      [
+        { text: "Să readucă o versiune mai veche a unui text.", scene: <SceneVersions /> },
+        { text: "Să vadă tot ce s-a întâmplat recent pe platformă.", scene: <SceneActivity /> },
+        { text: "Să facă orice pas în locul altcuiva, la nevoie.", scene: <SceneAdminActions /> },
+      ],
+      [
+        { text: "Să descarce din când în când copia de siguranță a textelor.", scene: <SceneBackup /> },
+        { text: "Să urmărească textele care așteaptă de mult la un pas.", scene: <SceneAllDocs /> },
+        { text: "Să dezactiveze contul celor care nu mai fac parte din redacție.", scene: <SceneDeactivate /> },
+      ],
     ]}
   />
 );
@@ -634,50 +802,37 @@ function Etichete(p: SlideProps) {
     <Frame {...p} eyebrow="Unde e textul acum?" title="Etichetele colorate">
       <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         {statuses.map((s, i) => (
-          <li key={s} className="pz-up flex items-center gap-8 px-8 py-[18px]" style={{ "--d": 1 + i } as CSSProperties}>
-            <StatusBadge status={s} className="w-[250px] shrink-0 justify-center py-2 text-[19px]" />
-            <span className="text-[21px] leading-snug">{STATUS_EXPLANATIONS[s]}</span>
+          <li key={s}>
+            <R at={i + 1} kind="row" className="flex items-center gap-8 px-8 py-[14px]">
+              <StatusBadge status={s} className="w-[250px] shrink-0 justify-center py-2 text-[19px]" />
+              <span className="text-[21px] leading-snug">{STATUS_EXPLANATIONS[s]}</span>
+            </R>
           </li>
         ))}
       </ul>
-      <A d={7} className="mt-6 text-[19px] text-muted">
+      <R at={5} kind="plain" className="mt-6 text-[19px] text-muted">
         Eticheta apare lângă fiecare text, în toate listele din panou.
-      </A>
+      </R>
     </Frame>
   );
 }
 
 type Node = { label: string; icon?: LucideIcon; children?: Node[]; note?: string };
-type NumberedNode = Omit<Node, "children"> & { order: number; children?: NumberedNode[] };
-
-/** Numerotează elementele arborelui în ordinea în care apar, ca să intre animat unul după altul. */
-function numberNodes(nodes: Node[], start: number): NumberedNode[] {
-  let k = start;
-  const walk = (list: Node[]): NumberedNode[] =>
-    list.map((node) => {
-      k += 0.35;
-      const order = k;
-      return { ...node, order, children: node.children ? walk(node.children) : undefined };
-    });
-  return walk(nodes);
-}
 
 function Tree({
   title,
   subtitle,
   nodes,
-  d,
   dark,
   twoColumns,
 }: {
   title: string;
   subtitle: string;
   nodes: Node[];
-  d: number;
   dark?: boolean;
   twoColumns?: boolean;
 }) {
-  const render = (list: NumberedNode[], depth: number): ReactNode => (
+  const render = (list: Node[], depth: number): ReactNode => (
     <ul
       className={cn(
         depth > 0 && "ml-4 border-l-2 pl-4",
@@ -685,33 +840,24 @@ function Tree({
         depth === 0 && twoColumns && "columns-2 gap-8",
       )}
     >
-      {list.map((node) => {
-        return (
-          <li key={node.label} className="pz-up break-inside-avoid py-[3px]" style={{ "--d": node.order } as CSSProperties}>
-            <span className={cn("flex items-center gap-2", depth === 0 ? "text-[20px] font-semibold" : "text-[18px]")}>
-              {node.icon ? <node.icon className={cn("size-[18px] shrink-0", dark ? "text-paper/60" : "text-accent")} aria-hidden /> : null}
-              {node.label}
-              {node.note ? <span className={cn("text-[15px] font-normal", dark ? "text-paper/55" : "text-muted")}>{node.note}</span> : null}
-            </span>
-            {node.children ? render(node.children, depth + 1) : null}
-          </li>
-        );
-      })}
+      {list.map((node) => (
+        <li key={node.label} className="break-inside-avoid py-[3px]">
+          <span className={cn("flex items-center gap-2", depth === 0 ? "text-[20px] font-semibold" : "text-[18px]")}>
+            {node.icon ? <node.icon className={cn("size-[18px] shrink-0", dark ? "text-paper/60" : "text-accent")} aria-hidden /> : null}
+            {node.label}
+            {node.note ? <span className={cn("text-[15px] font-normal", dark ? "text-paper/55" : "text-muted")}>{node.note}</span> : null}
+          </span>
+          {node.children ? render(node.children, depth + 1) : null}
+        </li>
+      ))}
     </ul>
   );
   return (
-    <A d={d} kind="pop" className="h-full">
-      <section
-        className={cn(
-          "h-full rounded-3xl border p-6 shadow-sm",
-          dark ? "border-ink bg-ink text-paper" : "border-line bg-white",
-        )}
-      >
-        <h3 className="font-serif text-[28px] font-bold">{title}</h3>
-        <p className={cn("mb-3 text-[17px]", dark ? "text-paper/65" : "text-muted")}>{subtitle}</p>
-        {render(numberNodes(nodes, d), 0)}
-      </section>
-    </A>
+    <section className={cn("h-full rounded-3xl border p-6 shadow-sm", dark ? "border-ink bg-ink text-paper" : "border-line bg-white")}>
+      <h3 className="font-serif text-[28px] font-bold">{title}</h3>
+      <p className={cn("mb-3 text-[17px]", dark ? "text-paper/65" : "text-muted")}>{subtitle}</p>
+      {render(nodes, 0)}
+    </section>
   );
 }
 
@@ -733,13 +879,21 @@ function Harta(p: SlideProps) {
       icon: UserCog,
       children: [{ label: "Toate documentele" }, { label: "Utilizatori" }, { label: "Categorii" }],
     },
-    { label: "Altele", icon: HelpCircle, children: [{ label: "Contul meu" }, { label: "Ajutor" }, { label: "Cum funcționează" }] },
+    {
+      label: "Altele",
+      icon: HelpCircle,
+      children: [{ label: "Contul meu" }, { label: "Ajutor" }, { label: "Cum funcționează", note: "(redacția)" }],
+    },
   ];
   return (
     <Frame {...p} eyebrow="Harta site-ului" title="Ce găsiți și unde">
       <div className="grid h-full grid-cols-[1fr_1.25fr] gap-6 pb-2">
-        <Tree title="Site-ul revistei" subtitle="Pentru cititori, fără cont" nodes={site} d={1} />
-        <Tree title="Panoul redacției" subtitle="Cu cont. Fiecare vede în meniu doar ce îl privește." nodes={panou} d={3} dark twoColumns />
+        <R at={1} className="rounded-3xl">
+          <Tree title="Site-ul revistei" subtitle="Pentru cititori, fără cont" nodes={site} />
+        </R>
+        <R at={2} className="rounded-3xl">
+          <Tree title="Panoul redacției" subtitle="Cu cont. Fiecare vede în meniu doar ce îl privește." nodes={panou} dark twoColumns />
+        </R>
       </div>
     </Frame>
   );
@@ -748,70 +902,74 @@ function Harta(p: SlideProps) {
 function CumIncepeti(p: SlideProps) {
   const steps = [
     {
-      icon: LogIn,
       title: "Intrați în cont",
-      text: "Pe www.scoala-de-literatura.ro, butonul „Intră în cont”, sus în dreapta. Apoi „Panoul meu”.",
+      text: "Pe www.scoala-de-literatura.ro, apăsați „Intră în cont”, sus în dreapta.",
+      mini: <MiniLogin />,
     },
     {
-      icon: LayoutDashboard,
       title: "Citiți „Următorul pas”",
-      text: "Pe pagina de start, chenarul de sus spune exact ce aveți de făcut acum, cu un singur buton.",
+      text: "Pe pagina de start, acest chenar vă spune ce aveți de făcut acum.",
+      mini: <MiniNextStep />,
     },
     {
-      icon: Maximize2,
       title: "Lucrați liniștit",
-      text: "Textul se salvează singur. Pentru mai mult loc, apăsați „Mărește spațiul de lucru”.",
+      text: "Textul se salvează singur. Pentru mai mult loc, măriți spațiul de lucru.",
+      mini: <MiniSave />,
     },
     {
-      icon: HelpCircle,
       title: "Când nu știți ceva",
-      text: "În meniu, „Ajutor” explică pas cu pas. Parola uitată o resetează administratorul.",
+      text: "Deschideți „Ajutor” din meniu. Parola uitată v-o schimbă administratorul.",
+      mini: <MiniHelp />,
     },
   ];
   return (
     <Frame {...p} eyebrow="În practică" title="Cum începeți, în 4 pași">
       <ol className="grid grid-cols-4 gap-5">
         {steps.map((s, i) => (
-          <li key={s.title} className="contents">
-            <A d={1 + i * 2} kind="pop">
-              <article className="relative flex h-[330px] flex-col rounded-3xl border border-line bg-white p-6 shadow-sm">
+          <li key={s.title}>
+            <R at={i + 1} className="rounded-3xl">
+              <article className="relative flex h-[340px] flex-col rounded-3xl border border-line bg-white p-6 shadow-sm">
                 <span className="absolute -top-4 left-6 flex size-10 items-center justify-center rounded-full bg-accent text-[20px] font-bold text-white shadow">
                   {i + 1}
                 </span>
-                <s.icon className="mt-4 size-10 text-accent" aria-hidden />
-                <h3 className="mt-4 font-serif text-[28px] font-bold leading-tight">{s.title}</h3>
-                <p className="mt-3 text-[19px] leading-snug text-ink-soft">{s.text}</p>
+                <h3 className="mt-3 font-serif text-[27px] font-bold leading-tight">{s.title}</h3>
+                <p className="mt-3 text-[18px] leading-snug text-ink-soft">{s.text}</p>
+                <div className="mt-auto rounded-2xl bg-paper p-3">{s.mini}</div>
               </article>
-            </A>
+            </R>
           </li>
         ))}
       </ol>
-      <A d={10} className="mt-7 flex items-center gap-3 text-[20px] text-ink-soft">
+      <R at={5} className="mt-7 flex items-center gap-3 rounded-2xl bg-white px-6 py-4 text-[20px] shadow-sm ring-1 ring-line">
         <ArrowRight className="size-6 text-accent" aria-hidden />
-        Dacă un text nu se poate modifica, platforma vă spune de ce, și ce e de făcut.
-      </A>
+        Dacă un text nu se poate modifica, platforma vă spune de ce și ce aveți de făcut.
+      </R>
     </Frame>
   );
 }
 
 function Siguranta(p: SlideProps) {
   const items = [
-    { icon: Save, title: "Se salvează singur", text: "La două secunde după ce vă opriți din scris. Și cu Ctrl + S." },
+    { icon: Save, title: "Se salvează singur", text: "La două secunde după ce vă opriți din scris. Sau apăsați Ctrl + S." },
     {
       icon: ShieldCheck,
       title: "Nu se scrie peste munca altcuiva",
-      text: "Dacă textul s-a schimbat în altă fereastră, salvarea se oprește și ce ați scris se păstrează ca o copie.",
+      text: "Dacă textul e deschis în două locuri, salvarea se oprește, iar ce ați scris se păstrează ca o copie.",
     },
     { icon: History, title: "Istoricul fiecărui text", text: "Cine a făcut ce și când, de la prima ciornă până la publicare." },
     { icon: Undo2, title: "Versiunile vechi", text: "Administratorul poate readuce oricând o versiune mai veche a textului." },
-    { icon: Download, title: "Copie de siguranță", text: "Toate textele, descărcate dintr-un buton, de citit sau complete." },
-    { icon: KeyRound, title: "Conturi protejate", text: "Parolele nu le poate citi nimeni; după prea multe încercări greșite, intrarea se blochează temporar." },
+    { icon: Download, title: "Copie de siguranță", text: "Administratorul descarcă toate textele dintr-un singur buton." },
+    {
+      icon: KeyRound,
+      title: "Conturi protejate",
+      text: "Parolele nu le poate citi nimeni. După prea multe încercări greșite, intrarea se blochează puțin timp.",
+    },
   ];
   return (
     <Frame {...p} eyebrow="Liniște" title="Textele sunt în siguranță">
       <div className="grid grid-cols-3 gap-5">
         {items.map((it, i) => (
-          <A key={it.title} d={1 + i} kind="pop">
+          <R key={it.title} at={i + 1} className="rounded-3xl">
             <article className="flex h-[214px] gap-4 rounded-3xl border border-line bg-white p-6 shadow-sm">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                 <it.icon className="size-6" aria-hidden />
@@ -821,7 +979,7 @@ function Siguranta(p: SlideProps) {
                 <p className="mt-2 text-[18px] leading-snug text-ink-soft">{it.text}</p>
               </div>
             </article>
-          </A>
+          </R>
         ))}
       </div>
     </Frame>
@@ -840,20 +998,20 @@ function PeSite(p: SlideProps) {
       <div className="grid grid-cols-[1fr_300px] gap-8">
         <div className="grid grid-cols-2 gap-5">
           {items.map((it, i) => (
-            <A key={it.title} d={1 + i} kind="pop">
+            <R key={it.title} at={i + 1} className="rounded-3xl">
               <article className="h-[190px] rounded-3xl border border-line bg-white p-6 shadow-sm">
                 <it.icon className="size-8 text-accent" aria-hidden />
                 <h3 className="mt-3 font-serif text-[26px] font-bold leading-tight">{it.title}</h3>
                 <p className="mt-2 text-[18px] leading-snug text-ink-soft">{it.text}</p>
               </article>
-            </A>
+            </R>
           ))}
         </div>
-        <A d={3} kind="pop" className="flex flex-col items-center justify-end rounded-3xl bg-ink pb-6 text-paper">
+        <R at={4} kind="plain" className="flex flex-col items-center justify-end rounded-3xl bg-ink pb-6 text-paper">
           <Image src={statuie} alt="" sizes="160px" className="pz-float h-[300px] w-auto drop-shadow-[0_20px_24px_rgba(0,0,0,0.55)]" />
           <p className="mt-3 font-serif text-[22px] italic">„Clepsidra”</p>
           <p className="text-[14px] font-semibold uppercase tracking-[0.16em] text-paper/60">mascota revistei</p>
-        </A>
+        </R>
       </div>
     </Frame>
   );
@@ -891,19 +1049,19 @@ function Final({ n }: SlideProps) {
   );
 }
 
-const SLIDES: ((p: SlideProps) => ReactNode)[] = [
-  Coperta,
-  PeScurt,
-  Drumul,
-  CineEsteCine,
-  Scriitor,
-  Corector,
-  Tehnoredactor,
-  Administrator,
-  Etichete,
-  Harta,
-  CumIncepeti,
-  Siguranta,
-  PeSite,
-  Final,
+const SLIDES: SlideDef[] = [
+  { C: Coperta, steps: 0 },
+  { C: PeScurt, steps: 3 },
+  { C: Drumul, steps: 7 },
+  { C: CineEsteCine, steps: 6 },
+  { C: Scriitor, steps: ROLE_STEPS },
+  { C: Corector, steps: ROLE_STEPS },
+  { C: Tehnoredactor, steps: ROLE_STEPS },
+  { C: Administrator, steps: ROLE_STEPS },
+  { C: Etichete, steps: 5 },
+  { C: Harta, steps: 2 },
+  { C: CumIncepeti, steps: 5 },
+  { C: Siguranta, steps: 6 },
+  { C: PeSite, steps: 4 },
+  { C: Final, steps: 0 },
 ];

@@ -2,7 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, CloudUpload, ExternalLink, Eye, PencilLine, RotateCw, Save, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CloudUpload,
+  ExternalLink,
+  Eye,
+  Hand,
+  Maximize2,
+  Minimize2,
+  PencilLine,
+  RotateCw,
+  Save,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { runWorkflowAction, saveDocument } from "@/app/actions/documents";
 import { wordCount, type Block } from "@/lib/content";
@@ -51,6 +64,13 @@ export function DocumentWorkspace({
   const [blocks, setBlocks] = useState<Block[]>(doc.blocks);
   const [images, setImages] = useState<EditorImage[]>(doc.images);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  // „Ecranul mare”: editorul ocupă tot ecranul, ca textul să fie mai ușor de lucrat.
+  const [wide, setWide] = useState(false);
+  // Textul nu e încă preluat: o apăsare pe el explică ce e de făcut.
+  const claimAction = actions.find((a): a is "claim_review" | "claim_layout" => a === "claim_review" || a === "claim_layout");
+  const [claimAsk, setClaimAsk] = useState(false);
+  const [claimDismissed, setClaimDismissed] = useState(false);
+  const [claiming, startClaim] = useTransition();
 
   // Fiecare modificare primește un număr; salvarea ține minte ultimul număr salvat.
   const versionRef = useRef(0);
@@ -133,6 +153,40 @@ export function DocumentWorkspace({
     };
   }, [dirty, editable, onSaveClick]);
 
+  // Pe ecranul mare: pagina de dedesubt nu se mai derulează, iar Esc închide ecranul mare.
+  useEffect(() => {
+    if (!wide) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setWide(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [wide]);
+
+  const claim = () =>
+    startClaim(async () => {
+      if (!claimAction) return;
+      const res = await runWorkflowAction(doc.id, claimAction, "");
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message ?? "Ați preluat documentul.");
+      setClaimAsk(false);
+      if (res.redirectTo) router.push(res.redirectTo);
+      else router.refresh();
+    });
+
+  // O apăsare pe textul care nu e încă preluat (dar nu când cineva doar selectează un cuvânt).
+  const onReadOnlyClick = () => {
+    if (!claimAction || claimDismissed) return;
+    if (window.getSelection()?.toString().trim()) return;
+    setClaimAsk(true);
+  };
+
   const saveState: SaveState = saving
     ? { kind: "saving" }
     : saveError && dirty
@@ -152,19 +206,110 @@ export function DocumentWorkspace({
     window.location.reload();
   };
 
+  const editFields = (
+    <>
+      <section className="space-y-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
+        <div>
+          <label htmlFor="doc-title" className={labelClass}>
+            Titlul
+          </label>
+          <input
+            id="doc-title"
+            value={title}
+            onChange={(e) => mark(setTitle)(e.target.value)}
+            maxLength={300}
+            className={cn(inputClass, "font-serif text-2xl font-bold", !title.trim() && "border-red-300")}
+          />
+          {!title.trim() ? (
+            <p className="mt-1.5 text-base font-semibold text-red-800">
+              Scrieți un titlu. Fără titlu, documentul nu poate fi salvat.
+            </p>
+          ) : (
+            <CharCount value={title.trim().length} ideal={[15, 65]} />
+          )}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div>
+            <label htmlFor="doc-category" className={labelClass}>
+              Categoria
+            </label>
+            <select
+              id="doc-category"
+              value={categoryId ?? ""}
+              onChange={(e) => mark(setCategoryId)(e.target.value || null)}
+              className={inputClass}
+            >
+              <option value="">Alegeți o categorie</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <FieldHint>Arată cititorilor ce fel de text este.</FieldHint>
+          </div>
+          <div>
+            <label htmlFor="doc-excerpt" className={labelClass}>
+              Descriere scurtă <span className="font-normal text-muted">(recomandat)</span>
+            </label>
+            <textarea
+              id="doc-excerpt"
+              value={excerpt}
+              onChange={(e) => mark(setExcerpt)(e.target.value)}
+              rows={3}
+              maxLength={600}
+              placeholder="Una sau două propoziții despre ce este textul."
+              className={inputClass}
+            />
+            <CharCount value={excerpt.trim().length} ideal={[70, 160]} />
+          </div>
+        </div>
+        <FieldHint>
+          Descrierea apare sub titlu pe site, pe Google și când linkul este distribuit. Dacă o lăsați goală, se
+          folosește începutul textului.
+        </FieldHint>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="font-serif text-2xl font-bold">Textul</h2>
+          <p className="text-base text-muted">{words} cuvinte</p>
+        </div>
+        <p className="mb-4 text-lg text-ink-soft">
+          Textul este împărțit în bucăți. Alegeți pentru fiecare dacă este <strong>Text normal</strong>,{" "}
+          <strong>Titlu</strong> sau <strong>Subtitlu</strong>. Pentru poezie, apăsați Enter la finalul fiecărui
+          vers. Puteți lipi și un text întreg din Word: paragrafele se împart singure.
+        </p>
+        <BlockEditor blocks={blocks} onChange={mark(setBlocks)} />
+      </section>
+    </>
+  );
+
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
-        {conflict ? <ConflictBox onReload={() => void reload()} /> : null}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
-          <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
-            <PencilLine className="size-5" aria-hidden />
-            {editable ? "Scriu și modific" : "Citesc textul"}
-          </TabButton>
-          <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
-            <Eye className="size-5" aria-hidden />
-            Cum va arăta pe site
-          </TabButton>
+        {conflict && !wide ? <ConflictBox onReload={() => void reload()} /> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
+            <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
+              <PencilLine className="size-5" aria-hidden />
+              {editable ? "Scriu și modific" : "Citesc textul"}
+            </TabButton>
+            <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
+              <Eye className="size-5" aria-hidden />
+              Cum va arăta pe site
+            </TabButton>
+          </div>
+          {editable && tab === "edit" ? (
+            <button
+              type="button"
+              onClick={() => setWide(true)}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-accent/40 bg-accent-soft px-4 text-base font-semibold text-accent-dark transition-colors hover:border-accent sm:ml-auto"
+            >
+              <Maximize2 className="size-5" aria-hidden />
+              Mărește spațiul de lucru
+            </button>
+          ) : null}
         </div>
 
         {tab === "preview" ? (
@@ -187,92 +332,37 @@ export function DocumentWorkspace({
             </div>
           </article>
         ) : editable ? (
-          <>
-            <section className="space-y-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
-              <div>
-                <label htmlFor="doc-title" className={labelClass}>
-                  Titlul
-                </label>
-                <input
-                  id="doc-title"
-                  value={title}
-                  onChange={(e) => mark(setTitle)(e.target.value)}
-                  maxLength={300}
-                  className={cn(inputClass, "font-serif text-2xl font-bold", !title.trim() && "border-red-300")}
-                />
-                {!title.trim() ? (
-                  <p className="mt-1.5 text-base font-semibold text-red-800">
-                    Scrieți un titlu. Fără titlu, documentul nu poate fi salvat.
-                  </p>
-                ) : (
-                  <CharCount value={title.trim().length} ideal={[15, 65]} />
-                )}
-              </div>
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div>
-                  <label htmlFor="doc-category" className={labelClass}>
-                    Categoria
-                  </label>
-                  <select
-                    id="doc-category"
-                    value={categoryId ?? ""}
-                    onChange={(e) => mark(setCategoryId)(e.target.value || null)}
-                    className={inputClass}
-                  >
-                    <option value="">Alegeți o categorie</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldHint>Arată cititorilor ce fel de text este.</FieldHint>
-                </div>
-                <div>
-                  <label htmlFor="doc-excerpt" className={labelClass}>
-                    Descriere scurtă <span className="font-normal text-muted">(recomandat)</span>
-                  </label>
-                  <textarea
-                    id="doc-excerpt"
-                    value={excerpt}
-                    onChange={(e) => mark(setExcerpt)(e.target.value)}
-                    rows={3}
-                    maxLength={600}
-                    placeholder="Una sau două propoziții despre ce este textul."
-                    className={inputClass}
-                  />
-                  <CharCount value={excerpt.trim().length} ideal={[70, 160]} />
-                </div>
-              </div>
-              <FieldHint>
-                Descrierea apare sub titlu pe site, pe Google și când linkul este distribuit. Dacă o lăsați goală, se
-                folosește începutul textului.
-              </FieldHint>
-            </section>
-
-            <section>
-              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-                <h2 className="font-serif text-2xl font-bold">Textul</h2>
-                <p className="text-base text-muted">{words} cuvinte</p>
-              </div>
-              <p className="mb-4 text-lg text-ink-soft">
-                Textul este împărțit în bucăți. Alegeți pentru fiecare dacă este <strong>Text normal</strong>,{" "}
-                <strong>Titlu</strong> sau <strong>Subtitlu</strong>. Pentru poezie, apăsați Enter la finalul fiecărui
-                vers. Puteți lipi și un text întreg din Word: paragrafele se împart singure.
-              </p>
-              <BlockEditor blocks={blocks} onChange={mark(setBlocks)} />
-            </section>
-          </>
+          wide ? (
+            <WideNotice onOpen={() => setWide(true)} />
+          ) : (
+            editFields
+          )
         ) : (
-          <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12">
-            <div className="mx-auto max-w-[42rem]">
-              <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
-              {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
-              <div className="mt-8">
-                <DocumentContent blocks={blocks} />
+          <>
+            {claimAction ? (
+              <div className="flex flex-col gap-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-start gap-3 text-lg">
+                  <Hand className="mt-0.5 size-6 shrink-0" aria-hidden />
+                  <span>
+                    <strong>Textul nu este încă preluat.</strong> Ca să îl puteți{" "}
+                    {claimAction === "claim_review" ? "corecta" : "pregăti"}, preluați-l întâi.
+                  </span>
+                </p>
+                <Button size="lg" className="shrink-0" onClick={claim} disabled={claiming}>
+                  {claiming ? "Se preia…" : ACTION_META[claimAction].label}
+                </Button>
               </div>
-            </div>
-          </article>
+            ) : null}
+            <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12" onClick={onReadOnlyClick}>
+              <div className="mx-auto max-w-[42rem]">
+                <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
+                {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
+                <div className="mt-8">
+                  <DocumentContent blocks={blocks} />
+                </div>
+              </div>
+            </article>
+          </>
         )}
 
         <ImageManager documentId={doc.id} initial={doc.images} editable={editable} onImagesChange={setImages} />
@@ -312,6 +402,89 @@ export function DocumentWorkspace({
         ) : null}
       </aside>
 
+      {wide && editable ? (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-paper"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ecranul mare pentru lucrul pe text"
+        >
+          <div className="border-b border-line bg-white shadow-sm">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+              <SaveStatus state={saveState} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" onClick={() => void onSaveClick()} disabled={saving || !dirty} className="px-4">
+                  <Save className="size-5" aria-hidden />
+                  Salvează
+                </Button>
+                <Button onClick={() => setWide(false)} className="px-4">
+                  <Minimize2 className="size-5" aria-hidden />
+                  Închide ecranul mare
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 pb-24">
+              {conflict ? <ConflictBox onReload={() => void reload()} /> : null}
+              {editFields}
+              <p className="text-center text-base text-muted">
+                Când ați terminat, apăsați „Închide ecranul mare”. Acolo găsiți și butoanele pentru pasul următor.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {claimAsk && claimAction ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 backdrop-blur-sm sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="claim-title"
+          onClick={(e) => e.target === e.currentTarget && !claiming && setClaimAsk(false)}
+        >
+          <div className="animate-fade-in w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <h3 id="claim-title" className="flex items-start gap-3 font-serif text-2xl font-bold leading-snug">
+                <Hand className="mt-1 size-6 shrink-0 text-accent" aria-hidden />
+                Întâi preluați documentul
+              </h3>
+              <button
+                type="button"
+                onClick={() => setClaimAsk(false)}
+                className="rounded-lg p-1.5 hover:bg-paper-dark"
+                aria-label="Închide"
+              >
+                <X className="size-6" />
+              </button>
+            </div>
+            <p className="mt-3 text-lg text-ink-soft">
+              Textul nu poate fi modificat până nu îl preluați pentru{" "}
+              {claimAction === "claim_review" ? "corectură" : "tehnoredactare"}. După ce îl preluați, ceilalți{" "}
+              {claimAction === "claim_review" ? "corectori" : "tehnoredactori"} vor vedea că vă ocupați dumneavoastră de el.
+            </p>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="whitespace-nowrap"
+                disabled={claiming}
+                onClick={() => {
+                  setClaimAsk(false);
+                  setClaimDismissed(true);
+                }}
+              >
+                Doar citesc
+              </Button>
+              <Button size="lg" onClick={claim} disabled={claiming} autoFocus>
+                {claiming ? "Se preia…" : ACTION_META[claimAction].label}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* Pe ecrane mai mici: bara de salvare stă mereu jos, la îndemână */}
       {editable ? (
         <div className="mobile-save-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur xl:hidden">
@@ -324,6 +497,19 @@ export function DocumentWorkspace({
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Ce rămâne în pagină cât timp editorul este deschis pe ecranul mare. */
+function WideNotice({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div className="rounded-2xl border-2 border-dashed border-accent/40 bg-white p-8 text-center">
+      <p className="text-lg">Textul este deschis pe ecranul mare.</p>
+      <Button size="lg" className="mt-4" onClick={onOpen}>
+        <Maximize2 className="size-5" aria-hidden />
+        Înapoi la ecranul mare
+      </Button>
     </div>
   );
 }

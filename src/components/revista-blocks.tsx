@@ -97,8 +97,7 @@ export function EditorialSiSumar({ categoriiActive }: { categoriiActive: Set<str
           })}
         </ol>
         <p className="mt-8 border-t border-white/10 pt-5 text-base text-paper/70">
-          Macheta revistei: <span className="font-semibold text-paper">{REVISTA.macheta.titlu}</span>,{" "}
-          {REVISTA.macheta.material}, de {REVISTA.macheta.autor}
+          Macheta revistei: <span className="font-semibold text-paper">{REVISTA.macheta.credit}</span>
         </p>
       </nav>
     </section>

@@ -29,7 +29,7 @@ const FOTOGRAFII: Record<string, { src: StaticImageData; apropiere?: string }> =
   "Mariana Pâșlea": { src: marianaPaslea, apropiere: "object-[center_30%]" },
   "Mihai Cîra": { src: mihaiCira },
   "Mirela-Ioana Dorcescu": { src: mirelaDorcescu },
-  "Monica Condan": { src: monicaCondan, apropiere: "scale-[1.4] origin-[35%_18%]" },
+  "Monica M. Condan": { src: monicaCondan, apropiere: "scale-[1.4] origin-[35%_18%]" },
   "Ticu Leontescu": { src: ticuLeontescu },
 };
 

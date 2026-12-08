@@ -191,7 +191,7 @@ export function SiteFooter() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-base text-paper/60 lg:flex-row lg:flex-wrap lg:justify-between lg:gap-x-8">
           <p>© Școala de Literatură · scoala-de-literatura.ro</p>
           <p>
-            Macheta revistei: {REVISTA.macheta.titlu}, {REVISTA.macheta.material}, de {REVISTA.macheta.autor}
+            Macheta revistei: {REVISTA.macheta.credit}
           </p>
           <p>
             Platformă web:{" "}

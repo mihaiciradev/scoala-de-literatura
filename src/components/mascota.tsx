@@ -4,7 +4,6 @@ import { REVISTA } from "@/lib/revista";
 import { cn } from "./ui";
 
 const { macheta } = REVISTA;
-const descriere = `„${macheta.titlu}”, ${macheta.material}, de ${macheta.autor}`;
 
 /**
  * Statuia „Clepsidra”, mascota revistei, pe fondul întunecat din capul primei pagini.
@@ -12,21 +11,23 @@ const descriere = `„${macheta.titlu}”, ${macheta.material}, de ${macheta.aut
  */
 export function MascotaErou({ className }: { className?: string }) {
   return (
-    <figure className={cn("relative flex items-end justify-center gap-6", className)}>
+    <figure className={cn("relative flex flex-wrap items-end justify-center gap-x-5 gap-y-2", className)}>
       <span
         className="absolute inset-x-[-30%] bottom-0 top-[10%] -z-10 bg-[radial-gradient(closest-side,rgba(255,206,150,0.30),rgba(255,206,150,0.08)_60%,transparent)]"
         aria-hidden
       />
       <Image
         src={statuie}
-        alt={`Statuia ${descriere}, mascota revistei`}
+        alt={`${macheta.credit}, mascota revistei`}
         sizes="(min-width: 768px) 210px, 110px"
         preload
         className="h-48 w-auto drop-shadow-[0_24px_30px_rgba(0,0,0,0.55)] sm:h-56 md:h-80 lg:h-[27rem]"
       />
-      <figcaption className="mb-6 hidden w-36 shrink-0 text-sm leading-snug text-paper/60 italic xl:block">
-        {descriere}
-        <span className="mt-1 block not-italic font-semibold uppercase tracking-[0.14em] text-paper/45">Mascota revistei</span>
+      <figcaption className="mb-3 w-44 shrink-0 text-base leading-snug text-paper italic sm:mb-6">
+        {macheta.credit}
+        <span className="mt-1 block text-sm not-italic font-semibold uppercase tracking-[0.14em] text-paper/70">
+          Mascota revistei
+        </span>
       </figcaption>
     </figure>
   );
@@ -42,7 +43,7 @@ export function MascotaFinal() {
         <span className="h-px w-16 bg-line sm:w-24" />
       </div>
       <figcaption className="mt-3 text-sm text-muted">
-        <span className="italic">„{macheta.titlu}”</span>, mascota revistei
+        {macheta.credit}
       </figcaption>
     </figure>
   );

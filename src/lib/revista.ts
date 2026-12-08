@@ -47,7 +47,11 @@ export const REVISTA = {
   },
 
   /** Macheta revistei (opera de pe copertă). Fotografia ei, src/assets/statuie.webp, este mascota site-ului. */
-  macheta: { titlu: "Clepsidra", material: "bronz", autor: "Remus Irimescu" },
+  macheta: {
+    titlu: "Clepsidra",
+    autor: "Remus Irimescu",
+    credit: "Clepsidra, sculptura lui Remus Irimescu",
+  },
 
   /** Cine a făcut site-ul (apare în subsolul fiecărei pagini). */
   platforma: {
@@ -66,7 +70,7 @@ export const REVISTA = {
       categorie: "cronica",
       autori: [
         "Silvia-Gabriela Almăjan",
-        "Monica Condan",
+        "Monica M. Condan",
         "Mariana Pâșlea",
         "Anișoara-Violeta Cîra",
         "Mirela-Ioana Dorcescu",
@@ -75,15 +79,15 @@ export const REVISTA = {
       ],
       sub: [{ titlu: "Semnalări, note de lectură", autori: ["Ana-Maria Radu"], categorie: "note-de-lectura" }],
     },
-    { nr: "III", titlu: "Eseu", autori: ["Florin-Corneliu Popovici"], categorie: "eseu" },
+    { nr: "III", titlu: "Eseu", autori: ["Mariana Anghel"], categorie: "eseu" },
     {
       nr: "IV",
       titlu: "Creație literară",
       detaliu: "poezie, proză scurtă",
-      autori: ["Ticu Leontescu", "Mariana Pâșlea", "Eugen Dorcescu", "Marioara Rus", "Monica Condan"],
+      autori: ["Ticu Leontescu", "Mariana Pâșlea", "Eugen Dorcescu", "Marioara Rus", "Monica M. Condan"],
       categorie: "poezie",
     },
-    { nr: "V", titlu: "Traduceri", autori: ["Monica Condan", "Elisabeta Bogățan"] },
+    { nr: "V", titlu: "Traduceri", autori: ["Monica M. Condan", "Elisabeta Bogățan"] },
     {
       nr: "VI",
       titlu: "Rubrici permanente",
@@ -126,7 +130,7 @@ export const REVISTA = {
         "Cristina Diaconița",
         "Mariana Pâșlea",
         "Marioara Rus",
-        "Monica Condan",
+        "Monica M. Condan",
         "Silvia-Gabriela Almăjan",
         "Ticu Leontescu",
       ],

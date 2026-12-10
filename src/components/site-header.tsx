@@ -7,6 +7,7 @@ import { getCategoriesWithPublished } from "@/lib/queries";
 import { REVISTA, REVISTA_LINIE } from "@/lib/revista";
 import { Logo } from "./logo";
 import { SiteNavMobile } from "./site-nav-mobile";
+import { CookieSettingsButton } from "./cookie-consent";
 import { ButtonLink, buttonClass, cn } from "./ui";
 
 const navLink =
@@ -190,6 +191,12 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-base text-paper/60 lg:flex-row lg:flex-wrap lg:justify-between lg:gap-x-8">
           <p>© Școala de Literatură · scoala-de-literatura.ro</p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/politica-cookies" className={footerLink}>
+              Politica de cookie-uri
+            </Link>
+            <CookieSettingsButton className={cn(footerLink, "cursor-pointer")} />
+          </p>
           <p>
             Macheta revistei: {REVISTA.macheta.credit}
           </p>

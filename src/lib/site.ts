@@ -82,3 +82,12 @@ export function socialMeta(
     },
   };
 }
+
+/** Google Analytics 4 (proprietatea site-ului). Pornește doar după acordul vizitatorului. */
+export const GA_MEASUREMENT_ID = "G-Y9Y6HND5Y8";
+
+/**
+ * Măsurăm doar site-ul public. Local și pe copiile de probă nu, ca vizitele de test să nu apară
+ * în statistici. Pentru o probă locală: ANALYTICS_LOCAL=1 în .env.local.
+ */
+export const ANALYTICS_ID = IS_PRODUCTION || process.env.ANALYTICS_LOCAL === "1" ? GA_MEASUREMENT_ID : null;

@@ -45,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: base, lastModified: latest, changeFrequency: "daily", priority: 1 },
     { url: `${base}/texte`, lastModified: latest, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/echipa`, changeFrequency: "yearly", priority: 0.5 },
+    { url: `${base}/politica-cookies`, changeFrequency: "yearly", priority: 0.2 },
     ...categories
       .filter((c) => lastByCategory.has(c.id))
       .map((c) => ({

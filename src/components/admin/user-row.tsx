@@ -2,13 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Plus, UserPen } from "lucide-react";
 import { toast } from "sonner";
-import { changeRole, resetPassword, setActive } from "@/app/actions/admin";
+import {
+  addSubprofile,
+  changeRole,
+  deleteSubprofile,
+  renameSubprofile,
+  resetPassword,
+  setActive,
+} from "@/app/actions/admin";
 import { safely } from "@/lib/safely";
 import { ROLE_LABELS, formatDate } from "@/lib/labels";
 import type { Role } from "@/generated/prisma/enums";
-import { Button, cn } from "../ui";
+import { Button, cn, inputClass } from "../ui";
 
 type Row = {
   id: string;
@@ -18,12 +25,14 @@ type Row = {
   active: boolean;
   createdAt: Date;
   documents: number;
+  subprofiles: { id: string; name: string; documents: number }[];
 };
 
 export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
   const router = useRouter();
   const [role, setRole] = useState<Role>(user.role);
   const [password, setPassword] = useState<string | null>(null);
+  const [showProfiles, setShowProfiles] = useState(user.subprofiles.length > 0);
   const [pending, start] = useTransition();
 
   const saveRole = () =>
@@ -95,6 +104,15 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
               Salvează rolul
             </Button>
           ) : null}
+          <Button
+            variant="secondary"
+            onClick={() => setShowProfiles((v) => !v)}
+            aria-expanded={showProfiles}
+            aria-controls={`subprofiluri-${user.id}`}
+          >
+            <UserPen className="size-5" aria-hidden />
+            Subprofiluri{user.subprofiles.length ? ` (${user.subprofiles.length})` : ""}
+          </Button>
           <Button variant="secondary" onClick={newPassword} disabled={pending}>
             <KeyRound className="size-5" aria-hidden />
             Setează o parolă nouă
@@ -106,6 +124,7 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
           ) : null}
         </div>
       </div>
+      {showProfiles ? <Subprofiles userId={user.id} userName={user.name} items={user.subprofiles} /> : null}
       {password ? (
         <div className="mt-4 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 text-lg">
           <p>
@@ -122,5 +141,105 @@ export function UserRow({ user, isSelf }: { user: Row; isSelf: boolean }) {
         </div>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * Subprofilurile unui cont: numele autorilor în locul cărora scrie această persoană.
+ * Textele scrise cu un subprofil apar pe site cu numele lui.
+ */
+function Subprofiles({
+  userId,
+  userName,
+  items,
+}: {
+  userId: string;
+  userName: string;
+  items: { id: string; name: string; documents: number }[];
+}) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [pending, start] = useTransition();
+
+  const run = (call: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>, after?: () => void) =>
+    start(async () => {
+      const res = await safely(call);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(res.message);
+      after?.();
+      router.refresh();
+    });
+
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim().length < 2) return void toast.error("Scrieți numele autorului.");
+    run(() => addSubprofile(userId, name), () => setName(""));
+  };
+
+  const rename = (id: string, current: string) => {
+    const next = window.prompt("Noul nume al autorului:", current);
+    if (next === null || next.trim() === current) return;
+    run(() => renameSubprofile(id, next));
+  };
+
+  const remove = (id: string, label: string) => {
+    if (!window.confirm(`Ștergeți subprofilul „${label}”?`)) return;
+    run(() => deleteSubprofile(id));
+  };
+
+  return (
+    <section id={`subprofiluri-${userId}`} className="mt-4 rounded-xl border-2 border-amber-200 bg-amber-50/60 p-4">
+      <h3 className="flex items-center gap-2 text-lg font-bold">
+        <UserPen className="size-5" aria-hidden /> Subprofiluri pentru {userName}
+      </h3>
+      <p className="mt-1 text-base text-ink-soft">
+        Numele autorilor în locul cărora scrie {userName}. Textele scrise cu un subprofil apar pe site cu numele lui.
+      </p>
+      {items.length ? (
+        <ul className="mt-3 space-y-2">
+          {items.map((s) => (
+            <li
+              key={s.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-white px-4 py-2.5"
+            >
+              <span className="text-lg">
+                <strong>{s.name}</strong>{" "}
+                <span className="text-base text-muted">
+                  · {s.documents} {s.documents === 1 ? "text" : "texte"}
+                </span>
+              </span>
+              <span className="flex gap-2">
+                <Button variant="secondary" className="min-h-10 px-3" disabled={pending} onClick={() => rename(s.id, s.name)}>
+                  Redenumește
+                </Button>
+                {s.documents === 0 ? (
+                  <Button variant="danger" className="min-h-10 px-3" disabled={pending} onClick={() => remove(s.id, s.name)}>
+                    Șterge
+                  </Button>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form onSubmit={add} className="mt-3 flex flex-wrap items-end gap-2">
+        <div className="min-w-56 flex-1">
+          <label htmlFor={`subprofil-nou-${userId}`} className="mb-1 block text-base font-semibold">
+            Numele autorului
+          </label>
+          <input
+            id={`subprofil-nou-${userId}`}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={120}
+            placeholder="De exemplu: Ion Popescu"
+            className={inputClass}
+          />
+        </div>
+        <Button type="submit" disabled={pending}>
+          <Plus className="size-5" aria-hidden /> Adaugă subprofilul
+        </Button>
+      </form>
+    </section>
   );
 }

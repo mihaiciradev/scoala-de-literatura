@@ -139,3 +139,60 @@ export async function moveCategory(id: string, dir: -1 | 1): Promise<Result> {
   await Promise.all(siblings.map((s, k) => db.category.update({ where: { id: s.id }, data: { position: k } })));
   return { ok: true, message: "Ordinea a fost schimbată." };
 }
+
+/* ── Subprofiluri: nume sub care un cont publică texte în locul altui autor ── */
+
+function cleanProfileName(raw: string) {
+  return raw.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+export async function addSubprofile(userId: string, rawName: string): Promise<Result> {
+  await requireAdmin();
+  const name = cleanProfileName(rawName);
+  if (name.length < 2) return { ok: false, error: "Scrieți numele autorului (cel puțin 2 litere)." };
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, name: true } });
+  if (!user) return { ok: false, error: "Utilizatorul nu mai există." };
+  const same = await db.subprofile.findFirst({
+    where: { userId, name: { equals: name, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (same) return { ok: false, error: `${user.name} are deja un subprofil cu numele „${name}”.` };
+  await db.subprofile.create({ data: { userId, name } });
+  return { ok: true, message: `Subprofilul „${name}” a fost adăugat pentru ${user.name}.` };
+}
+
+export async function renameSubprofile(id: string, rawName: string): Promise<Result> {
+  await requireAdmin();
+  const name = cleanProfileName(rawName);
+  if (name.length < 2) return { ok: false, error: "Scrieți numele autorului (cel puțin 2 litere)." };
+  const sub = await db.subprofile.findUnique({ where: { id }, select: { userId: true } });
+  if (!sub) return { ok: false, error: "Subprofilul nu mai există." };
+  const same = await db.subprofile.findFirst({
+    where: { userId: sub.userId, id: { not: id }, name: { equals: name, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (same) return { ok: false, error: `Există deja un subprofil cu numele „${name}”.` };
+  await db.subprofile.update({ where: { id }, data: { name } });
+  // Numele apare pe textele publicate, deci site-ul trebuie să-l afișeze pe cel nou.
+  updateTag(PUBLIC_TAG);
+  return { ok: true, message: `Numele a fost schimbat în „${name}”. Textele lui apar acum cu acest nume.` };
+}
+
+export async function deleteSubprofile(id: string): Promise<Result> {
+  await requireAdmin();
+  const sub = await db.subprofile.findUnique({
+    where: { id },
+    select: { name: true, _count: { select: { documents: true } } },
+  });
+  if (!sub) return { ok: false, error: "Subprofilul nu mai există." };
+  const n = sub._count.documents;
+  if (n > 0) {
+    return {
+      ok: false,
+      error: `Subprofilul „${sub.name}” are ${n} ${n === 1 ? "text" : "texte"}. Nu se poate șterge, ca textele să nu-și piardă autorul. Îl puteți doar redenumi.`,
+    };
+  }
+  // Cine îl avea ales scrie de acum cu numele propriu (onDelete: SetNull pe activeSubprofileId).
+  await db.subprofile.delete({ where: { id } });
+  return { ok: true, message: `Subprofilul „${sub.name}” a fost șters.` };
+}

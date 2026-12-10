@@ -41,6 +41,25 @@ model User {
   typesetDocs       Document[]      @relation("DocumentTypesetter")
   events            DocumentEvent[]
   versions          DocumentVersion[]
+
+  subprofiles        Subprofile[] @relation("UserSubprofiles")
+  /// Subprofilul cu care scrie acum (null = cu numele propriu). Textele noi primesc acest autor.
+  activeSubprofileId String?
+  activeSubprofile   Subprofile?  @relation("ActiveSubprofile", fields: [activeSubprofileId], references: [id], onDelete: SetNull)
+}
+
+/// Un nume sub care un cont publică texte. Îl creează administratorul, pentru cineva care scrie
+/// pe platformă în locul unui autor care nu folosește calculatorul: textele apar pe site cu acest nume.
+model Subprofile {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation("UserSubprofiles", fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime   @default(now())
+  documents Document[]
+  activeFor User[]     @relation("ActiveSubprofile")
+
+  @@index([userId])
 }
 
 model Session {
@@ -84,6 +103,10 @@ model Document {
 
   authorId     String
   author       User    @relation("DocumentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// Dacă este ales, textul apare pe site cu numele subprofilului în loc de numele contului.
+  /// Un subprofil cu texte nu poate fi șters (Restrict), ca textele să nu-și schimbe autorul.
+  subprofileId String?
+  subprofile   Subprofile? @relation(fields: [subprofileId], references: [id], onDelete: Restrict)
   correctorId  String?
   corrector    User?   @relation("DocumentCorrector", fields: [correctorId], references: [id], onDelete: SetNull)
   typesetterId String?
@@ -100,6 +123,7 @@ model Document {
 
   @@index([status])
   @@index([authorId])
+  @@index([subprofileId])
   @@index([categoryId, status])
 }
 

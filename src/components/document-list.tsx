@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, MessageSquareWarning } from "lucide-react";
 import type { DocumentListItem } from "@/lib/panel-queries";
 import { formatDateTime } from "@/lib/labels";
+import { bylineOf } from "@/lib/byline";
 import { ButtonLink, EmptyState, StatusBadge } from "./ui";
 
 export function DocumentList({
@@ -39,7 +40,7 @@ export function DocumentList({
                 <p className="mt-1 text-base text-muted">
                   {showAuthor ? (
                     <>
-                      Autor: <span className="font-semibold text-ink-soft">{d.author.name}</span> ·{" "}
+                      Autor: <span className="font-semibold text-ink-soft">{bylineOf(d)}</span> ·{" "}
                     </>
                   ) : null}
                   Ultima modificare: {formatDateTime(d.updatedAt)}

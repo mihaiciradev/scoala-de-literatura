@@ -5,6 +5,7 @@ import { requireUser, type CurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getCategoryOptions } from "@/lib/queries";
 import { parseBlocks } from "@/lib/content";
+import { bylineOf } from "@/lib/byline";
 import { allowedActions, canEdit, canView } from "@/lib/permissions";
 import { EVENT_LABELS, formatDateTime } from "@/lib/labels";
 import { DocumentWorkspace } from "@/components/editor/document-workspace";
@@ -16,7 +17,14 @@ async function loadDocument(id: string) {
   return db.document.findUnique({
     where: { id },
     include: {
-      author: { select: { id: true, name: true } },
+      author: {
+        select: {
+          id: true,
+          name: true,
+          subprofiles: { orderBy: { name: "asc" }, select: { id: true, name: true } },
+        },
+      },
+      subprofile: { select: { name: true } },
       corrector: { select: { id: true, name: true } },
       typesetter: { select: { id: true, name: true } },
       category: { select: { name: true } },
@@ -81,7 +89,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         </div>
         <h1 className="font-serif text-3xl font-bold leading-tight text-balance sm:text-4xl">{doc.title}</h1>
         <p className="mt-2 text-lg text-muted">
-          de <strong className="text-ink">{doc.author.name}</strong>
+          de <strong className="text-ink">{bylineOf(doc)}</strong>
+          {doc.subprofile ? <> (scris din contul lui {doc.author.name})</> : null}
           {doc.corrector ? <> · corector: {doc.corrector.name}</> : null}
           {doc.typesetter ? <> · tehnoredactor: {doc.typesetter.name}</> : null}
         </p>
@@ -126,12 +135,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           title: doc.title,
           excerpt: doc.excerpt ?? "",
           categoryId: doc.categoryId,
+          subprofileId: doc.subprofileId,
           blocks: parseBlocks(doc.content),
           images: doc.images.map((i) => ({ id: i.id, url: i.url, caption: i.caption })),
           publicUrl: doc.status === "PUBLISHED" && doc.slug ? `/articol/${doc.slug}` : null,
           updatedAt: doc.updatedAt.toISOString(),
         }}
         categories={categories}
+        authorOptions={[{ id: null, name: doc.author.name }, ...doc.author.subprofiles]}
         editable={editable}
         actions={actions}
         noActionsText="În acest moment nu aveți nicio acțiune de făcut pentru acest document. Îl puteți doar citi."

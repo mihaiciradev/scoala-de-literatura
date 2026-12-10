@@ -29,6 +29,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/documente/[
     typeof payload.excerpt !== "string" ||
     !(payload.categoryId === null || typeof payload.categoryId === "string") ||
     !Array.isArray(payload.blocks) ||
+    !(payload.subprofileId === undefined || payload.subprofileId === null || typeof payload.subprofileId === "string") ||
     typeof body.baseUpdatedAt !== "string" ||
     typeof body.windowId !== "string"
   ) {

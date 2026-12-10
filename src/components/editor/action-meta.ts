@@ -5,6 +5,8 @@ export type ActionMeta = {
   description: string;
   variant: "primary" | "secondary" | "danger" | "success";
   confirm?: { title: string; text: string; yes: string };
+  /** Un anunț important, într-un chenar separat în fereastra de confirmare. */
+  notice?: { title: string; text: string };
   note?: { required: boolean; label: string; placeholder: string };
 };
 
@@ -18,6 +20,10 @@ export const ACTION_META: Record<WorkflowAction, ActionMeta> = {
       title: "Trimiteți documentul la corectură?",
       text: "După trimitere, documentul va fi citit de un corector. Nu îl veți mai putea modifica decât dacă vi-l trimite înapoi.",
       yes: "Da, trimite la corectură",
+    },
+    notice: {
+      title: "Fiecare autor răspunde pentru ce publică.",
+      text: "Textul trebuie să respecte regulile revistei. Redacția își rezervă dreptul de a respinge lucrările care nu respectă regulamentul sau etica revistei.",
     },
     note: { required: false, label: "Mesaj pentru corector (opțional)", placeholder: "De exemplu: vă rog să verificați mai ales punctuația." },
   },

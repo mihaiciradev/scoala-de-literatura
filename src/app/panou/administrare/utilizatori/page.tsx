@@ -30,6 +30,10 @@ export default async function UsersPage({ searchParams }: PageProps<"/panou/admi
       active: true,
       createdAt: true,
       _count: { select: { documents: true } },
+      subprofiles: {
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, _count: { select: { documents: true } } },
+      },
     },
   });
 
@@ -50,6 +54,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/panou/admi
           </li>
           <li>
             <strong>Dezactivarea contului</strong> oprește accesul persoanei, fără să-i șteargă textele.
+          </li>
+          <li>
+            <strong>Subprofiluri:</strong> pentru cineva care scrie pe platformă în locul unor autori care nu folosesc
+            calculatorul. Apăsați <strong>„Subprofiluri”</strong> la persoana respectivă și adăugați numele autorilor.
+            Persoana alege apoi, sus în panou, cu ce nume scrie, iar textele apar pe site cu acel nume.
           </li>
         </ul>
         <details className="mt-2">
@@ -91,7 +100,15 @@ export default async function UsersPage({ searchParams }: PageProps<"/panou/admi
       {users.length ? (
         <ul className="space-y-3">
           {users.map((u) => (
-            <UserRow key={u.id} user={{ ...u, documents: u._count.documents }} isSelf={u.id === admin.id} />
+            <UserRow
+              key={u.id}
+              user={{
+                ...u,
+                documents: u._count.documents,
+                subprofiles: u.subprofiles.map((s) => ({ id: s.id, name: s.name, documents: s._count.documents })),
+              }}
+              isSelf={u.id === admin.id}
+            />
           ))}
         </ul>
       ) : (

@@ -23,6 +23,11 @@ export type SavePayload = {
   excerpt: string;
   categoryId: string | null;
   blocks: Block[];
+  /**
+   * Numele cu care apare autorul: un subprofil al autorului sau null (numele contului).
+   * Lipsește la paginile deschise înainte de această opțiune: atunci nu se schimbă nimic.
+   */
+  subprofileId?: string | null;
 };
 
 export type SaveResult = { ok: true; updatedAt: string } | { ok: false; error: string; conflict?: boolean };
@@ -86,6 +91,19 @@ export async function saveDocumentAs(
     if (!exists) return { ok: false, error: "Categoria aleasă nu mai există. Alegeți alta." };
   }
 
+  // Subprofilul trebuie să fie al autorului textului.
+  let subprofileId: string | null | undefined = undefined;
+  if (payload.subprofileId !== undefined) {
+    subprofileId = payload.subprofileId || null;
+    if (subprofileId) {
+      const own = await db.subprofile.findFirst({
+        where: { id: subprofileId, userId: doc.authorId },
+        select: { id: true },
+      });
+      if (!own) return { ok: false, error: "Numele de autor ales nu mai există. Reîncărcați pagina și alegeți altul." };
+    }
+  }
+
   const next: DocFields = {
     title: title.slice(0, 300),
     excerpt: payload.excerpt.trim().slice(0, 600) || null,
@@ -103,6 +121,7 @@ export async function saveDocumentAs(
     doc.title !== next.title ||
     (doc.excerpt ?? null) !== next.excerpt ||
     (doc.categoryId ?? null) !== next.categoryId ||
+    (subprofileId !== undefined && (doc.subprofileId ?? null) !== subprofileId) ||
     JSON.stringify(parseBlocks(doc.content)) !== JSON.stringify(next.content);
 
   const now = new Date();
@@ -131,7 +150,12 @@ export async function saveDocumentAs(
       // Scriem doar dacă documentul este exact cel pe care l-am citit mai sus.
       const updated = await tx.document.updateMany({
         where: { id, updatedAt: doc.updatedAt },
-        data: { ...next, content: next.content as Prisma.InputJsonValue, updatedAt: now },
+        data: {
+          ...next,
+          content: next.content as Prisma.InputJsonValue,
+          ...(subprofileId !== undefined ? { subprofileId } : {}),
+          updatedAt: now,
+        },
       });
       if (updated.count === 0) throw new SaveConflict();
     });

@@ -11,6 +11,7 @@ export const listSelect = {
   publishedAt: true,
   slug: true,
   author: { select: { id: true, name: true } },
+  subprofile: { select: { name: true } },
   corrector: { select: { id: true, name: true } },
   typesetter: { select: { id: true, name: true } },
   category: { select: { name: true } },

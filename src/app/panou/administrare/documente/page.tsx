@@ -23,6 +23,7 @@ export default async function AllDocumentsPage({ searchParams }: PageProps<"/pan
             OR: [
               { title: { contains: q, mode: "insensitive" } },
               { author: { name: { contains: q, mode: "insensitive" } } },
+              { subprofile: { name: { contains: q, mode: "insensitive" } } },
             ],
           }
         : {}),

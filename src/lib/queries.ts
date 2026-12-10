@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
 import { makeExcerpt, parseBlocks, wordCount } from "./content";
+import { bylineOf } from "./byline";
 
 /** Toate categoriile, ca listă plată ordonată (părinte, apoi subcategoriile lui). */
 export async function getCategoryOptions() {
@@ -27,6 +28,7 @@ const cardSelect = {
   content: true,
   publishedAt: true,
   author: { select: { name: true } },
+  subprofile: { select: { name: true } },
   category: { select: { name: true, slug: true } },
   images: { orderBy: { position: "asc" as const }, take: 1, select: { url: true, caption: true } },
 };
@@ -54,6 +56,7 @@ type CardRow = {
   content: unknown;
   publishedAt: Date | null;
   author: { name: string };
+  subprofile: { name: string } | null;
   category: { name: string; slug: string } | null;
   images: { url: string; caption: string | null }[];
 };
@@ -70,7 +73,7 @@ function toCard(d: CardRow): DocumentCardData {
     slug: d.slug ?? d.id,
     excerpt: d.excerpt?.trim() || makeExcerpt(blocks),
     publishedAt: d.publishedAt,
-    authorName: d.author.name,
+    authorName: bylineOf(d),
     category: d.category,
     thumbnail: d.images[0]?.url ?? null,
     thumbnailAlt: d.images[0]?.caption || d.title,
@@ -187,7 +190,7 @@ export async function searchPublished(query: string, limit = 40) {
   });
   const scored: { row: CardRow; score: number }[] = [];
   for (const row of rows) {
-    const head = normalizeSearch(`${row.title} ${row.author.name} ${row.category?.name ?? ""}`);
+    const head = normalizeSearch(`${row.title} ${bylineOf(row)} ${row.category?.name ?? ""}`);
     const body = normalizeSearch(
       `${row.excerpt ?? ""} ${parseBlocks(row.content)
         .map((b) => b.text)
@@ -216,6 +219,7 @@ export async function getPublishedBySlug(slug: string) {
     where: { slug, status: "PUBLISHED" },
     include: {
       author: { select: { name: true } },
+      subprofile: { select: { name: true } },
       category: { include: { parent: { select: { name: true, slug: true } } } },
       images: { orderBy: { position: "asc" } },
     },
@@ -250,6 +254,7 @@ export async function getArticleMeta(slug: string) {
       publishedAt: true,
       updatedAt: true,
       author: { select: { name: true } },
+      subprofile: { select: { name: true } },
       category: { select: { name: true, slug: true } },
       images: {
         orderBy: { position: "asc" },
@@ -265,7 +270,7 @@ export async function getArticleMeta(slug: string) {
     description: metaDescription(doc.excerpt || makeExcerpt(parseBlocks(doc.content), 160)),
     publishedAt: doc.publishedAt?.toISOString() ?? null,
     updatedAt: doc.updatedAt.toISOString(),
-    authorName: doc.author.name,
+    authorName: bylineOf(doc),
     category: doc.category,
     image: cover
       ? { url: cover.url, width: cover.width, height: cover.height, alt: cover.caption || doc.title }

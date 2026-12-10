@@ -21,6 +21,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "asc" },
       include: {
         author: { select: { id: true, name: true, email: true } },
+        subprofile: { select: { id: true, name: true } },
         corrector: { select: { id: true, name: true } },
         typesetter: { select: { id: true, name: true } },
         category: { select: { id: true, name: true, slug: true } },
@@ -32,7 +33,15 @@ export async function GET(request: Request) {
     db.category.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }] }),
     db.user.findMany({
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, email: true, role: true, active: true, createdAt: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        active: true,
+        createdAt: true,
+        subprofiles: { select: { id: true, name: true, createdAt: true } },
+      },
     }),
   ]);
 
@@ -70,7 +79,7 @@ export async function GET(request: Request) {
         : "";
       return `<article>
 <h2>${esc(d.title)}</h2>
-<p class="meta">de ${esc(d.author.name)} · ${esc(STATUS_LABELS[d.status])}${d.category ? ` · ${esc(d.category.name)}` : ""}
+<p class="meta">de ${esc(d.subprofile?.name ?? d.author.name)}${d.subprofile ? ` (scris din contul lui ${esc(d.author.name)})` : ""} · ${esc(STATUS_LABELS[d.status])}${d.category ? ` · ${esc(d.category.name)}` : ""}
  · creat ${esc(formatDateTime(d.createdAt))} · ultima modificare ${esc(formatDateTime(d.updatedAt))}</p>
 ${d.excerpt ? `<p class="excerpt">${esc(d.excerpt)}</p>` : ""}
 ${blocks}

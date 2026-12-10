@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { bylineOf } from "@/lib/byline";
 import type { Metadata } from "next";
 import { DocumentContent } from "@/components/document-content";
 import { DocumentGrid } from "@/components/document-card";
@@ -73,7 +74,7 @@ export default async function ArticlePage({ params }: PageProps<"/articol/[slug]
       url: canonical,
       datePublished: doc.publishedAt?.toISOString(),
       dateModified: doc.updatedAt.toISOString(),
-      author: { "@type": "Person", name: doc.author.name },
+      author: { "@type": "Person", name: bylineOf(doc) },
       publisher: {
         "@type": "Organization",
         name: SITE_NAME,
@@ -127,9 +128,9 @@ export default async function ArticlePage({ params }: PageProps<"/articol/[slug]
             </p>
           ) : null}
           <div className="mt-8 flex items-center justify-center gap-3 text-left">
-            <Avatar name={doc.author.name} className="size-12" />
+            <Avatar name={bylineOf(doc)} className="size-12" />
             <div className="text-base leading-snug">
-              <p className="text-lg font-semibold text-ink">{doc.author.name}</p>
+              <p className="text-lg font-semibold text-ink">{bylineOf(doc)}</p>
               <p className="flex flex-wrap items-center gap-x-2 text-muted">
                 {doc.publishedAt ? (
                   <time dateTime={doc.publishedAt.toISOString()}>{formatDate(doc.publishedAt)}</time>
@@ -192,10 +193,10 @@ export default async function ArticlePage({ params }: PageProps<"/articol/[slug]
 
           <footer className="space-y-8 print:hidden">
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5">
-              <Avatar name={doc.author.name} className="size-14 text-xl" />
+              <Avatar name={bylineOf(doc)} className="size-14 text-xl" />
               <p className="text-lg leading-snug">
                 <span className="block text-sm font-bold uppercase tracking-[0.14em] text-muted">Text de</span>
-                <span className="font-serif text-xl font-bold">{doc.author.name}</span>
+                <span className="font-serif text-xl font-bold">{bylineOf(doc)}</span>
                 {doc.category ? (
                   <span className="block text-base text-muted">
                     Publicat în{" "}

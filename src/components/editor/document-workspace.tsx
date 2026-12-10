@@ -14,6 +14,7 @@ import {
   PencilLine,
   RotateCw,
   Save,
+  Scale,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,6 +33,8 @@ export type WorkspaceDoc = {
   title: string;
   excerpt: string;
   categoryId: string | null;
+  /** Subprofilul cu care apare autorul pe site (null = numele contului). */
+  subprofileId: string | null;
   blocks: Block[];
   images: EditorImage[];
   publicUrl: string | null;
@@ -55,12 +58,18 @@ const lastSavedFmt = new Intl.DateTimeFormat("ro-RO", {
 export function DocumentWorkspace({
   doc,
   categories,
+  authorOptions,
   editable,
   actions,
   noActionsText,
 }: {
   doc: WorkspaceDoc;
   categories: { id: string; label: string }[];
+  /**
+   * Numele cu care poate apărea autorul: numele contului (id null) și subprofilurile lui.
+   * Cu o singură variantă, câmpul nu se afișează.
+   */
+  authorOptions: { id: string | null; name: string }[];
   editable: boolean;
   actions: WorkflowAction[];
   noActionsText: string;
@@ -69,6 +78,8 @@ export function DocumentWorkspace({
   const [title, setTitle] = useState(doc.title);
   const [excerpt, setExcerpt] = useState(doc.excerpt);
   const [categoryId, setCategoryId] = useState(doc.categoryId);
+  const [subprofileId, setSubprofileId] = useState(doc.subprofileId);
+  const authorName = authorOptions.find((o) => o.id === subprofileId)?.name ?? authorOptions[0]?.name ?? "";
   const [blocks, setBlocks] = useState<Block[]>(doc.blocks);
   const [images, setImages] = useState<EditorImage[]>(doc.images);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
@@ -108,7 +119,12 @@ export function DocumentWorkspace({
     async (silent: boolean): Promise<boolean> => {
       const v = versionRef.current;
       setSaving(true);
-      const res = await saveDocumentRequest(doc.id, { title, excerpt, categoryId, blocks }, baseRef.current, windowId);
+      const res = await saveDocumentRequest(
+        doc.id,
+        { title, excerpt, categoryId, subprofileId, blocks },
+        baseRef.current,
+        windowId,
+      );
       setSaving(false);
       if (!res.ok) {
         if (res.conflict) setConflict(true);
@@ -124,7 +140,7 @@ export function DocumentWorkspace({
       setSavedAt(new Date());
       return true;
     },
-    [doc.id, title, excerpt, categoryId, blocks, windowId],
+    [doc.id, title, excerpt, categoryId, subprofileId, blocks, windowId],
   );
 
   const onSaveClick = useCallback(async () => {
@@ -232,6 +248,26 @@ export function DocumentWorkspace({
             <CharCount value={title.trim().length} ideal={[15, 65]} />
           )}
         </div>
+        {authorOptions.length > 1 ? (
+          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+            <label htmlFor="doc-author" className={labelClass}>
+              Numele autorului, așa cum apare pe site
+            </label>
+            <select
+              id="doc-author"
+              value={subprofileId ?? ""}
+              onChange={(e) => mark(setSubprofileId)(e.target.value || null)}
+              className={cn(inputClass, "font-semibold")}
+            >
+              {authorOptions.map((o) => (
+                <option key={o.id ?? ""} value={o.id ?? ""}>
+                  {o.id ? o.name : `${o.name} (numele contului)`}
+                </option>
+              ))}
+            </select>
+            <FieldHint>Alegeți numele autorului pentru care este scris acest text.</FieldHint>
+          </div>
+        ) : null}
         <div className="grid gap-6 lg:grid-cols-2">
           <div>
             <label htmlFor="doc-category" className={labelClass}>
@@ -323,6 +359,7 @@ export function DocumentWorkspace({
             </p>
             <div className="mx-auto max-w-[42rem]">
               <h1 className="text-center font-serif text-4xl font-bold leading-tight text-balance">{title}</h1>
+              <p className="mt-3 text-center text-lg font-semibold text-ink-soft">de {authorName}</p>
               {excerpt ? (
                 <p className="mt-4 text-center font-serif text-xl italic text-ink-soft text-pretty">{excerpt}</p>
               ) : null}
@@ -767,6 +804,14 @@ function ActionsPanel({
               </button>
             </div>
             <p className="mt-3 text-lg text-ink-soft">{meta.confirm.text}</p>
+            {meta.notice ? (
+              <div className="mt-4 flex gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950">
+                <Scale className="mt-0.5 size-6 shrink-0" aria-hidden />
+                <p className="text-lg leading-snug">
+                  <strong>{meta.notice.title}</strong> {meta.notice.text}
+                </p>
+              </div>
+            ) : null}
             {meta.note ? (
               <div className="mt-5">
                 <label htmlFor="action-note" className={labelClass}>

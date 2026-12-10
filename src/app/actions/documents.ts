@@ -32,11 +32,19 @@ export async function createDocument(_prev: { error?: string } | undefined, form
   if (title.length < 2) return { error: "Vă rugăm să scrieți un titlu pentru document." };
   if (!categoryId) return { error: "Vă rugăm să alegeți o categorie." };
 
+  // Textul primește autorul ales sus, în antet (un subprofil sau numele propriu).
+  const me = await db.user.findUnique({
+    where: { id: user.id },
+    select: { activeSubprofile: { select: { id: true, userId: true } } },
+  });
+  const sub = me?.activeSubprofile?.userId === user.id ? me.activeSubprofile.id : null;
+
   const doc = await db.document.create({
     data: {
       title: title.slice(0, 300),
       categoryId,
       authorId: user.id,
+      subprofileId: sub,
       content: [{ type: "paragraph", text: "" }],
       events: { create: { userId: user.id, action: "created", toStatus: "DRAFT" } },
     },

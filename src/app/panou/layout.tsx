@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
 import { redirect } from "next/navigation";
-import { getShellUser } from "@/lib/auth";
+import { getCurrentUser, getShellUser } from "@/lib/auth";
+import { getWritingIdentity } from "@/lib/profiles";
+import { ProfileSwitcher } from "@/components/profile-switcher";
 import { ROLE_LABELS } from "@/lib/labels";
 import { logout } from "@/app/actions/auth";
 import { PanelNav } from "@/components/panel-nav";
@@ -30,6 +32,9 @@ export default function PanelLayout({ children }: LayoutProps<"/panou">) {
             <HeaderUser />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <WritingAs />
+        </Suspense>
       </header>
       <Suspense fallback={null}>
         <DomainExpiryWarning />
@@ -73,6 +78,15 @@ async function HeaderUser() {
   );
 }
 
+
+/** Bara cu numele sub care scrie acum utilizatorul (doar la conturile cu subprofiluri). Mereu proaspătă. */
+async function WritingAs() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const identity = await getWritingIdentity(user.id);
+  if (!identity?.subprofiles.length) return null;
+  return <ProfileSwitcher identity={identity} />;
+}
 
 async function RoleNav() {
   const user = await getShellUser();

@@ -9,6 +9,7 @@ import { randomBytes, scrypt as scryptCb } from "node:crypto";
 import { promisify } from "node:util";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { withExplicitSsl } from "../src/lib/db-url";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 async function hashPassword(password: string) {
@@ -17,7 +18,7 @@ async function hashPassword(password: string) {
   return `scrypt:${salt.toString("hex")}:${hash.toString("hex")}`;
 }
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: withExplicitSsl(process.env.DATABASE_URL!) }) });
 
 /** Elimină spațiile și ghilimelele puse din greșeală în jurul valorii (ex. "admin" sau 'admin'). */
 function cleanEnv(value: string | undefined) {

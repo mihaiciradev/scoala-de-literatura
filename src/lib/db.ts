@@ -2,6 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { withExplicitSsl } from "./db-url";
 
 /**
  * Pe Vercel, integrarea Prisma Postgres oferă și o conexiune prin pool
@@ -15,7 +16,7 @@ function connectionString() {
 }
 
 function createClient() {
-  const adapter = new PrismaPg({ connectionString: connectionString() });
+  const adapter = new PrismaPg({ connectionString: withExplicitSsl(connectionString()) });
   return new PrismaClient({ adapter }).$extends({
     query: {
       // Fiecare interogare este IO: anunțăm Next.js înainte ca Prisma să citească

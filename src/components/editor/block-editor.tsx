@@ -158,7 +158,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (
       {blocks.map((b, i) => (
         <div
           key={ids[i] ?? `extra-${i}`}
-          className="rounded-2xl border-2 border-line bg-white px-4 pb-4 pt-3 transition-colors focus-within:border-accent/60 focus-within:shadow-sm"
+          className="rounded-2xl border-2 border-line bg-white px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 transition-colors focus-within:border-accent/60 focus-within:shadow-sm"
         >
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div role="radiogroup" aria-label="Tipul acestei bucăți" className="inline-flex rounded-lg bg-paper p-1">

@@ -50,16 +50,22 @@ export function ProfileSwitcher({ identity }: { identity: WritingIdentity }) {
 
   return (
     <>
-      <div className="border-t-2 border-amber-300 bg-amber-100">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
-          <p className="flex min-w-0 items-center gap-3 text-lg text-amber-950">
-            <UserPen className="size-6 shrink-0" aria-hidden />
-            <span className="min-w-0">
-              Acum scrieți ca: <strong className="text-xl">{current}</strong>
-              {identity.active ? null : <span className="text-base"> (numele dumneavoastră)</span>}
-            </span>
-          </p>
-          <Button variant="secondary" className="min-h-11 shrink-0 px-4" onClick={() => setOpen(true)}>
+      {/* O singură linie subțire: pe telefon rămâne lipită sus, fără să ia locul textului și al tastaturii. */}
+      <div data-writing-as className="z-30 border-b-2 border-amber-300 bg-amber-100 shadow-sm max-sm:sticky max-sm:top-0">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-1.5">
+          <UserPen className="size-5 shrink-0 text-amber-900" aria-hidden />
+          {/* div, nu p: regula globală text-wrap pentru paragrafe ar anula „truncate”. */}
+          <div className="min-w-0 flex-1 truncate text-base text-amber-950 sm:text-lg" title={current}>
+            <span className="hidden sm:inline">Acum scrieți ca: </span>
+            <span className="sm:hidden">Scrieți ca: </span>
+            <strong>{current}</strong>
+            {identity.active ? null : <span className="hidden sm:inline"> (numele dumneavoastră)</span>}
+          </div>
+          <Button
+            variant="secondary"
+            className="min-h-10 shrink-0 border-amber-400 px-3 sm:px-4"
+            onClick={() => setOpen(true)}
+          >
             Schimbă
           </Button>
         </div>

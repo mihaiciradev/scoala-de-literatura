@@ -228,7 +228,7 @@ export function DocumentWorkspace({
 
   const editFields = (
     <>
-      <section className="space-y-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
+      <section className="space-y-6 rounded-2xl border border-line bg-white p-4 sm:p-6">
         <div>
           <label htmlFor="doc-title" className={labelClass}>
             Titlul
@@ -249,7 +249,7 @@ export function DocumentWorkspace({
           )}
         </div>
         {authorOptions.length > 1 ? (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 sm:p-4">
             <label htmlFor="doc-author" className={labelClass}>
               Numele autorului, așa cum apare pe site
             </label>
@@ -353,7 +353,7 @@ export function DocumentWorkspace({
         </div>
 
         {tab === "preview" ? (
-          <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12">
+          <article className="rounded-2xl border border-line bg-white px-4 py-6 sm:px-12 sm:py-10">
             <p className="mb-6 rounded-lg bg-paper px-4 py-2 text-center text-base text-muted">
               Așa vor vedea cititorii textul. Ca să modificați, apăsați „{editable ? "Scriu și modific" : "Citesc textul"}”.
             </p>
@@ -394,7 +394,7 @@ export function DocumentWorkspace({
                 </Button>
               </div>
             ) : null}
-            <article className="rounded-2xl border border-line bg-white px-6 py-10 sm:px-12" onClick={onReadOnlyClick}>
+            <article className="rounded-2xl border border-line bg-white px-4 py-6 sm:px-12 sm:py-10" onClick={onReadOnlyClick}>
               <div className="mx-auto max-w-[42rem]">
                 <h1 className="font-serif text-4xl font-bold leading-tight">{title}</h1>
                 {excerpt ? <p className="mt-3 font-serif text-xl italic text-ink-soft">{excerpt}</p> : null}
@@ -419,7 +419,7 @@ export function DocumentWorkspace({
         ) : null}
       </div>
 
-      <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+      <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start xl:[body:has([data-writing-as])_&]:top-36">
         {editable ? (
           <SaveCard state={saveState} onSave={() => void onSaveClick()} className="hidden xl:block" />
         ) : null}
@@ -451,22 +451,38 @@ export function DocumentWorkspace({
           aria-label="Ecranul mare pentru lucrul pe text"
         >
           <div className="border-b border-line bg-white shadow-sm">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-              <SaveStatus state={saveState} />
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" onClick={() => void onSaveClick()} disabled={saving || !dirty} className="px-4">
+            {/* Pe telefon: un singur rând (starea salvării + „Închide”), ca textul să aibă cât mai mult loc. */}
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:flex-wrap sm:py-3">
+              <div className="min-w-0">
+                <SaveStatus state={saveState} compact />
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => void onSaveClick()}
+                  disabled={saving || !dirty}
+                  className="px-4 max-sm:hidden"
+                >
                   <Save className="size-5" aria-hidden />
                   Salvează
                 </Button>
-                <Button onClick={() => setWide(false)} className="px-4">
+                <Button
+                  onClick={() => {
+                    // Închiderea salvează și ea ce nu s-a salvat încă.
+                    if (dirty && !saving) void save(false);
+                    setWide(false);
+                  }}
+                  className="px-4"
+                >
                   <Minimize2 className="size-5" aria-hidden />
-                  Închide ecranul mare
+                  <span className="sm:hidden">Închide</span>
+                  <span className="hidden sm:inline">Închide ecranul mare</span>
                 </Button>
               </div>
             </div>
           </div>
           <div className="flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 pb-24">
+            <div className="mx-auto max-w-5xl space-y-6 px-3 py-4 pb-24 sm:px-4 sm:py-8">
               {conflict ? <ConflictBox onReload={() => void reload()} /> : null}
               {editFields}
               <p className="text-center text-base text-muted">
@@ -528,9 +544,9 @@ export function DocumentWorkspace({
 
       {/* Pe ecrane mai mici: bara de salvare stă mereu jos, la îndemână */}
       {editable ? (
-        <div className="mobile-save-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur xl:hidden">
+        <div className="mobile-save-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur sm:py-3 xl:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <SaveStatus state={saveState} />
+            <SaveStatus state={saveState} compact />
             <Button onClick={() => void onSaveClick()} disabled={saving || !dirty} className="shrink-0 px-4">
               <Save className="size-5" aria-hidden />
               Salvează
@@ -594,7 +610,8 @@ type SaveState =
   | { kind: "saved"; at: Date }
   | { kind: "error"; message: string };
 
-function SaveStatus({ state }: { state: SaveState }) {
+/** compact: fără rândul „Ultima salvare” (pentru barele subțiri de pe telefon). */
+function SaveStatus({ state, compact = false }: { state: SaveState; compact?: boolean }) {
   switch (state.kind) {
     case "saving":
       return (
@@ -607,7 +624,14 @@ function SaveStatus({ state }: { state: SaveState }) {
       return (
         <p className="flex items-center gap-2 text-lg font-semibold text-amber-800" role="status">
           <PencilLine className="size-5" aria-hidden />
-          Modificări noi, se vor salva singure
+          {compact ? (
+            <>
+              <span className="sm:hidden">Se salvează singur</span>
+              <span className="max-sm:hidden">Modificări noi, se vor salva singure</span>
+            </>
+          ) : (
+            "Modificări noi, se vor salva singure"
+          )}
         </p>
       );
     case "error":
@@ -630,7 +654,7 @@ function SaveStatus({ state }: { state: SaveState }) {
           <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
           <span>
             Totul este salvat
-            <span className="block text-base font-normal text-ink-soft">
+            <span className={cn("block text-base font-normal text-ink-soft", compact && "max-sm:hidden")}>
               Ultima salvare: {lastSavedFmt.format(state.at)}
             </span>
           </span>

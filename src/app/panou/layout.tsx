@@ -23,8 +23,14 @@ export const metadata: Metadata = { title: "Panoul meu", robots: { index: false 
 export default function PanelLayout({ children }: LayoutProps<"/panou">) {
   return (
     <div className="flex min-h-screen flex-col text-lg">
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+      {/*
+        Pe ecranele mari, antetul și bara cu numele de autor stau împreună sus.
+        Pe telefon antetul pleacă la derulare și rămâne lipită sus doar bara subțire cu numele de autor,
+        ca tastatura și textul să aibă loc (pe telefon, acest înveliș dispare: „contents”).
+      */}
+      <div className="z-40 max-sm:contents sm:sticky sm:top-0">
+      <header className="border-b border-line bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:py-3">
           <Link href="/" className="min-w-0" aria-label="Școala de Literatură, prima pagină a site-ului">
             <Logo subtitle="Panoul redacției" />
           </Link>
@@ -32,15 +38,16 @@ export default function PanelLayout({ children }: LayoutProps<"/panou">) {
             <HeaderUser />
           </Suspense>
         </div>
-        <Suspense fallback={null}>
-          <WritingAs />
-        </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <WritingAs />
+      </Suspense>
+      </div>
       <Suspense fallback={null}>
         <DomainExpiryWarning />
       </Suspense>
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[280px_1fr] lg:gap-10 lg:py-8">
-        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-6">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-4 sm:gap-6 sm:py-6 lg:grid-cols-[280px_1fr] lg:gap-10 lg:py-8">
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:[body:has([data-writing-as])_&]:top-36 lg:[body:has([data-writing-as])_&]:max-h-[calc(100vh-10rem)]">
           <Suspense fallback={<NavPlaceholder />}>
             <RoleNav />
           </Suspense>

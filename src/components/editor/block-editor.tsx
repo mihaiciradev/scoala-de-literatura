@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Heading1, Heading2, Pilcrow, Trash2 } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Heading1, Heading2, Pilcrow, Plus, Trash2 } from "lucide-react";
 import { BLOCK_LABELS, type Block, type BlockType } from "@/lib/content";
 import { cn } from "../ui";
 
@@ -117,9 +117,12 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (
     );
   };
 
-  const add = (type: BlockType) => {
+  const add = (type: BlockType) => insertAt(blocks.length, type);
+
+  /** Pune o bucată nouă, goală, pe poziția „at” (0 = la început) și duce cursorul în ea. */
+  const insertAt = (at: number, type: BlockType = "paragraph") => {
     const id = newId();
-    commit([...blocks, { type, text: "" }], [...ids, id]);
+    commit([...blocks.slice(0, at), { type, text: "" }, ...blocks.slice(at)], [...ids.slice(0, at), id, ...ids.slice(at)]);
     setFocusId(id);
   };
 
@@ -149,67 +152,70 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (
   };
 
   return (
-    <div className="@container space-y-3">
+    <div className="@container">
       {blocks.length === 0 ? (
-        <p className="rounded-2xl border-2 border-dashed border-line p-8 text-center text-lg text-muted">
+        <p className="mb-3 rounded-2xl border-2 border-dashed border-line p-8 text-center text-lg text-muted">
           Documentul nu are încă text. Apăsați „Adaugă text normal” de mai jos ca să începeți.
         </p>
       ) : null}
       {blocks.map((b, i) => (
-        <div
-          key={ids[i] ?? `extra-${i}`}
-          className="rounded-2xl border-2 border-line bg-white px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 transition-colors focus-within:border-accent/60 focus-within:shadow-sm"
-        >
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div role="radiogroup" aria-label="Tipul acestei bucăți" className="inline-flex rounded-lg bg-paper p-1">
-              {TYPES.map((t) => {
-                const Icon = TYPE_ICON[t];
-                const active = b.type === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => update(i, { type: t })}
-                    className={cn(
-                      "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition-colors @sm:px-3 @sm:text-base",
-                      active ? "bg-white text-ink shadow-sm ring-1 ring-ink/10" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    <Icon className="hidden size-4 @sm:block" aria-hidden />
-                    {BLOCK_LABELS[t]}
-                  </button>
-                );
-              })}
+        <Fragment key={ids[i] ?? `extra-${i}`}>
+          {/* Înaintea fiecărei bucăți: loc pentru o bucată nouă (și înaintea primei, pentru un început nou). */}
+          <InsertHere onClick={() => insertAt(i)} label={i === 0 ? "Adaugă o bucată la început" : "Adaugă o bucată aici"} />
+          <div
+            className="rounded-2xl border-2 border-line bg-white px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 transition-colors focus-within:border-accent/60 focus-within:shadow-sm"
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div role="radiogroup" aria-label="Tipul acestei bucăți" className="inline-flex rounded-lg bg-paper p-1">
+                {TYPES.map((t) => {
+                  const Icon = TYPE_ICON[t];
+                  const active = b.type === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => update(i, { type: t })}
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition-colors @sm:px-3 @sm:text-base",
+                        active ? "bg-white text-ink shadow-sm ring-1 ring-ink/10" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      <Icon className="hidden size-4 @sm:block" aria-hidden />
+                      {BLOCK_LABELS[t]}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-1">
+                <IconBtn label="Mută mai sus" onClick={() => move(i, -1)} disabled={i === 0}>
+                  <ArrowUp className="size-5" />
+                </IconBtn>
+                <IconBtn label="Mută mai jos" onClick={() => move(i, 1)} disabled={i === blocks.length - 1}>
+                  <ArrowDown className="size-5" />
+                </IconBtn>
+                <IconBtn label="Șterge" onClick={() => remove(i)} danger>
+                  <Trash2 className="size-5" />
+                </IconBtn>
+              </div>
             </div>
-            <div className="flex gap-1">
-              <IconBtn label="Mută mai sus" onClick={() => move(i, -1)} disabled={i === 0}>
-                <ArrowUp className="size-5" />
-              </IconBtn>
-              <IconBtn label="Mută mai jos" onClick={() => move(i, 1)} disabled={i === blocks.length - 1}>
-                <ArrowDown className="size-5" />
-              </IconBtn>
-              <IconBtn label="Șterge" onClick={() => remove(i)} danger>
-                <Trash2 className="size-5" />
-              </IconBtn>
-            </div>
+            <AutoTextarea
+              value={b.text}
+              onChange={(text) => update(i, { text })}
+              onPaste={(e) => onPaste(i, e)}
+              placeholder={PLACEHOLDER[b.type]}
+              className={TYPE_STYLE[b.type]}
+              aria-label={`${BLOCK_LABELS[b.type]}, bucata ${i + 1}`}
+              textareaRef={(el) => {
+                if (el) refs.current.set(ids[i], el);
+                else refs.current.delete(ids[i]);
+              }}
+            />
           </div>
-          <AutoTextarea
-            value={b.text}
-            onChange={(text) => update(i, { text })}
-            onPaste={(e) => onPaste(i, e)}
-            placeholder={PLACEHOLDER[b.type]}
-            className={TYPE_STYLE[b.type]}
-            aria-label={`${BLOCK_LABELS[b.type]}, bucata ${i + 1}`}
-            textareaRef={(el) => {
-              if (el) refs.current.set(ids[i], el);
-              else refs.current.delete(ids[i]);
-            }}
-          />
-        </div>
+        </Fragment>
       ))}
-      <div className="flex flex-wrap gap-2 pt-1">
+      <div className="flex flex-wrap gap-2 pt-4">
         {TYPES.map((type) => {
           const Icon = TYPE_ICON[type];
           return (
@@ -249,5 +255,25 @@ function IconBtn({
       {children}
       <span className="hidden @2xl:inline">{label}</span>
     </button>
+  );
+}
+
+/**
+ * Linia subțire dintre două bucăți, cu un buton „+ Adaugă o bucată aici”.
+ * Bucata nouă este „Text normal”; tipul se schimbă apoi din butoanele ei de sus.
+ */
+function InsertHere({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <div className="group relative flex items-center justify-center py-1.5">
+      <span className="absolute inset-x-4 top-1/2 border-t-2 border-dashed border-transparent transition-colors group-hover:border-accent/30" aria-hidden />
+      <button
+        type="button"
+        onClick={onClick}
+        className="relative inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-ink/15 bg-white px-3 text-sm font-semibold text-ink-soft transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-dark focus-visible:border-accent"
+      >
+        <Plus className="size-4" aria-hidden />
+        {label}
+      </button>
+    </div>
   );
 }

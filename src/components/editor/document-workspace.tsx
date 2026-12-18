@@ -325,22 +325,50 @@ export function DocumentWorkspace({
     </>
   );
 
+  const previewArticle = (
+    <article className="rounded-2xl border border-line bg-white px-4 py-6 sm:px-12 sm:py-10">
+      <p className="mb-6 rounded-lg bg-paper px-4 py-2 text-center text-base text-muted">
+        Așa vor vedea cititorii textul. Ca să modificați, apăsați „{editable ? "Scriu și modific" : "Citesc textul"}”.
+      </p>
+      <div className="mx-auto max-w-[42rem]">
+        <h1 className="text-center font-serif text-4xl font-bold leading-tight text-balance">{title}</h1>
+        <p className="mt-3 text-center text-lg font-semibold text-ink-soft">de {authorName}</p>
+        {excerpt ? (
+          <p className="mt-4 text-center font-serif text-xl italic text-ink-soft text-pretty">{excerpt}</p>
+        ) : null}
+        {images[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={images[0].url} alt={images[0].caption || title} className="my-8 w-full rounded-2xl" />
+        ) : (
+          <div className="h-8" />
+        )}
+        <DocumentContent blocks={blocks} className={words > 120 ? "has-dropcap" : undefined} />
+      </div>
+    </article>
+  );
+
+  const tabs = (
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
+      <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
+        <PencilLine className="size-5" aria-hidden />
+        {editable ? "Scriu și modific" : "Citesc textul"}
+      </TabButton>
+      <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
+        <Eye className="size-5" aria-hidden />
+        Cum va arăta pe site
+      </TabButton>
+    </div>
+  );
+  // Ecranul mare: pentru scris (dacă textul se poate modifica) și pentru „Cum va arăta pe site”.
+  const canWide = editable || tab === "preview";
+
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
         {conflict && !wide ? <ConflictBox onReload={() => void reload()} /> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mod de afișare">
-            <TabButton active={tab === "edit"} onClick={() => setTab("edit")}>
-              <PencilLine className="size-5" aria-hidden />
-              {editable ? "Scriu și modific" : "Citesc textul"}
-            </TabButton>
-            <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
-              <Eye className="size-5" aria-hidden />
-              Cum va arăta pe site
-            </TabButton>
-          </div>
-          {editable && tab === "edit" ? (
+          {tabs}
+          {canWide && !wide ? (
             <button
               type="button"
               onClick={() => setWide(true)}
@@ -352,32 +380,12 @@ export function DocumentWorkspace({
           ) : null}
         </div>
 
-        {tab === "preview" ? (
-          <article className="rounded-2xl border border-line bg-white px-4 py-6 sm:px-12 sm:py-10">
-            <p className="mb-6 rounded-lg bg-paper px-4 py-2 text-center text-base text-muted">
-              Așa vor vedea cititorii textul. Ca să modificați, apăsați „{editable ? "Scriu și modific" : "Citesc textul"}”.
-            </p>
-            <div className="mx-auto max-w-[42rem]">
-              <h1 className="text-center font-serif text-4xl font-bold leading-tight text-balance">{title}</h1>
-              <p className="mt-3 text-center text-lg font-semibold text-ink-soft">de {authorName}</p>
-              {excerpt ? (
-                <p className="mt-4 text-center font-serif text-xl italic text-ink-soft text-pretty">{excerpt}</p>
-              ) : null}
-              {images[0] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={images[0].url} alt={images[0].caption || title} className="my-8 w-full rounded-2xl" />
-              ) : (
-                <div className="h-8" />
-              )}
-              <DocumentContent blocks={blocks} className={words > 120 ? "has-dropcap" : undefined} />
-            </div>
-          </article>
+        {wide ? (
+          <WideNotice onOpen={() => setWide(true)} />
+        ) : tab === "preview" ? (
+          previewArticle
         ) : editable ? (
-          wide ? (
-            <WideNotice onOpen={() => setWide(true)} />
-          ) : (
-            editFields
-          )
+          editFields
         ) : (
           <>
             {claimAction ? (
@@ -443,7 +451,7 @@ export function DocumentWorkspace({
         ) : null}
       </aside>
 
-      {wide && editable ? (
+      {wide && canWide ? (
         <div
           className="fixed inset-0 z-50 flex flex-col bg-paper"
           role="dialog"
@@ -454,22 +462,31 @@ export function DocumentWorkspace({
             {/* Pe telefon: un singur rând (starea salvării + „Închide”), ca textul să aibă cât mai mult loc. */}
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:flex-wrap sm:py-3">
               <div className="min-w-0">
-                <SaveStatus state={saveState} compact />
+                {editable ? (
+                  <SaveStatus state={saveState} compact />
+                ) : (
+                  <p className="flex items-center gap-2 text-lg font-semibold text-ink-soft">
+                    <Eye className="size-5" aria-hidden />
+                    Cum va arăta pe site
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => void onSaveClick()}
-                  disabled={saving || !dirty}
-                  className="px-4 max-sm:hidden"
-                >
-                  <Save className="size-5" aria-hidden />
-                  Salvează
-                </Button>
+                {editable ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void onSaveClick()}
+                    disabled={saving || !dirty}
+                    className="px-4 max-sm:hidden"
+                  >
+                    <Save className="size-5" aria-hidden />
+                    Salvează
+                  </Button>
+                ) : null}
                 <Button
                   onClick={() => {
                     // Închiderea salvează și ea ce nu s-a salvat încă.
-                    if (dirty && !saving) void save(false);
+                    if (editable && dirty && !saving) void save(false);
                     setWide(false);
                   }}
                   className="px-4"
@@ -484,7 +501,8 @@ export function DocumentWorkspace({
           <div className="flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto max-w-5xl space-y-6 px-3 py-4 pb-24 sm:px-4 sm:py-8">
               {conflict ? <ConflictBox onReload={() => void reload()} /> : null}
-              {editFields}
+              {editable ? tabs : null}
+              {editable && tab === "edit" ? editFields : previewArticle}
               <p className="text-center text-base text-muted">
                 Când ați terminat, apăsați „Închide ecranul mare”. Acolo găsiți și butoanele pentru pasul următor.
               </p>
